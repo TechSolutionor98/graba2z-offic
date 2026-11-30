@@ -245,12 +245,31 @@
         // something. Until then the page has nothing to do but be visible.
         window.dataLayer = window.dataLayer || []
         var loaded = false
-        function addScript(src) {
+        function addScript(src, attrs) {
           var s = document.createElement("script")
           s.async = true
           s.src = src
+          if (attrs)
+            Object.keys(attrs).forEach(function (name) {
+              s.setAttribute(name, attrs[name])
+            })
           document.head.appendChild(s)
           return s
+        }
+
+        // Grab Assistant chat widget. Kept out of loadThirdParty on its own
+        // flag: the marketing tags wait for a real interaction, but the chat
+        // button has to be visible to a visitor who only reads the page, so a
+        // timer loads it as well. Whichever happens first wins; the flag stops
+        // the second one. The script only activates on grabatoz.ae and its
+        // subdomains, so it is inert on localhost and preview deployments.
+        var chatLoaded = false
+        function loadChatAgent() {
+          if (chatLoaded) return
+          chatLoaded = true
+          addScript("https://wamarketing.techatooz.com/widget.js", {
+            "data-agent": "ag_d5165e6949154fb5ea5c",
+          })
         }
         function loadThirdParty() {
           if (loaded) return
@@ -288,10 +307,16 @@
           })(window, document, "clarity", "script", "sxs3x2ruvu")
           // ClickCease
           addScript("https://www.clickcease.com/monitor/stat.js")
+          loadChatAgent()
         }
         ;["pointerdown", "keydown", "touchstart", "scroll"].forEach(function (name) {
           window.addEventListener(name, loadThirdParty, { once: true, passive: true })
         })
+        function scheduleChatAgent() {
+          setTimeout(loadChatAgent, 2500)
+        }
+        if (document.readyState === "complete") scheduleChatAgent()
+        else window.addEventListener("load", scheduleChatAgent, { once: true })
       })()
     </script>
     <!-- Built {{BUILD_STAMP}} by scripts/build-landing.mjs. Do not edit; edit landing/landing.template.html. -->
