@@ -275,11 +275,12 @@ const ProductDetails = () => {
   const currentColor = getCurrentColor()
   const currentDos = getCurrentDos()
 
+  const effectiveStock = getProductEffectiveStock(product, currentCountry?.code)
+
   const isCurrentOutOfStock = Boolean(
-    product?.stockStatus === "Out of Stock" ||
-    (product?.countInStock !== undefined && Number(product.countInStock) <= 0 && product?.stockStatus !== "PreOrder") ||
-    (currentColor && Number(currentColor.countInStock) <= 0) ||
-    (currentDos && Number(currentDos.countInStock) <= 0)
+    effectiveStock.isOutOfStock ||
+    (currentColor && currentColor.countInStock !== undefined && currentColor.countInStock !== "" && Number(currentColor.countInStock) <= 0) ||
+    (currentDos && currentDos.countInStock !== undefined && currentDos.countInStock !== "" && Number(currentDos.countInStock) <= 0)
   )
 
   // Check if current user is subscribed to restock alert for this product/variant
@@ -925,15 +926,15 @@ const ProductDetails = () => {
     const currentColor = getCurrentColor()
     const currentDos = getCurrentDos()
     
-    if (currentDos && currentDos.countInStock <= 0) {
+    if (currentDos && currentDos.countInStock !== undefined && currentDos.countInStock !== "" && Number(currentDos.countInStock) <= 0) {
       showToast("Selected OS option is out of stock", "error")
       return
     }
-    if (currentColor && currentColor.countInStock <= 0) {
+    if (currentColor && currentColor.countInStock !== undefined && currentColor.countInStock !== "" && Number(currentColor.countInStock) <= 0) {
       showToast("Selected color is out of stock", "error")
       return
     }
-    if (!currentColor && !currentDos && product.stockStatus === "Out of Stock") {
+    if (!currentColor && !currentDos && effectiveStock.isOutOfStock) {
       showToast("Product is out of stock", "error")
       return
     }
@@ -3737,7 +3738,7 @@ const ProductDetails = () => {
                     <div className="flex items-center  w-full ">
                       <button
                         onClick={() => handleAddToCart()}
-                        disabled={product.stockStatus === "Out of Stock"}
+                        disabled={effectiveStock.isOutOfStock}
                         className=" bg-btn-primary hover:bg-btn-primary-hover disabled:bg-gray-400 text-btn-primary-text py-3 px-9 rounded-lg font-medium transition-colors"
                       >
                         <ShoppingCart size={22} className="mr-2" />
@@ -3761,7 +3762,7 @@ const ProductDetails = () => {
                         <span className="">{isInWishlist(product._id) ? "" : ""}</span>
                       </button>
                       <button
-                        disabled={product.stockStatus === "Out of Stock"}
+                        disabled={effectiveStock.isOutOfStock}
                         className="w-full ml-1 bg-btn-secondary hover:bg-btn-secondary-hover disabled:bg-gray-400 border border-btn-secondary-border text-btn-secondary-text px-3 py-3 rounded-lg font-medium transition-colors"
                         onClick={handleBuyNow}
                       >
@@ -5010,10 +5011,10 @@ const ProductDetails = () => {
             <>
               <button
                 onClick={handleBuyNow}
-                disabled={product.stockStatus === "Out of Stock"}
+                disabled={effectiveStock.isOutOfStock}
                 className="flex-1 rounded-lg border border-btn-secondary-border bg-btn-secondary px-3 py-3 text-sm font-semibold text-btn-secondary-text transition-colors hover:bg-btn-secondary-hover disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-400 disabled:text-white"
               >
-                {product.stockStatus === "Out of Stock" ? (
+                {effectiveStock.isOutOfStock ? (
                   <TranslatedText>Out of Stock</TranslatedText>
                 ) : (
                   <TranslatedText>Buy Now</TranslatedText>
@@ -5021,7 +5022,7 @@ const ProductDetails = () => {
               </button>
               <button
                 onClick={() => handleAddToCart()}
-                disabled={product.stockStatus === "Out of Stock"}
+                disabled={effectiveStock.isOutOfStock}
                 className="flex flex-1 items-center justify-center gap-2 rounded-lg bg-btn-primary px-3 py-3 text-sm font-semibold text-btn-primary-text transition-colors hover:bg-btn-primary-hover disabled:cursor-not-allowed disabled:bg-gray-400"
               >
                 <ShoppingCart size={18} />
