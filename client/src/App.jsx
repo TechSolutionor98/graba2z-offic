@@ -38,6 +38,7 @@ const Checkout = lazyWithRetry(() => import("./pages/Checkout"))
 const Login = lazyWithRetry(() => import("./pages/Login"))
 const Register = lazyWithRetry(() => import("./pages/Register"))
 const EmailVerification = lazyWithRetry(() => import("./pages/EmailVerification"))
+const PhoneVerification = lazyWithRetry(() => import("./pages/PhoneVerification"))
 const Profile = lazyWithRetry(() => import("./pages/Profile"))
 const UserOrders = lazyWithRetry(() => import("./pages/UserOrders"))
 const Wishlist = lazyWithRetry(() => import("./pages/Wishlist"))
@@ -260,6 +261,7 @@ function App() {
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
                     <Route path="verify-email" element={<EmailVerification />} />
+                    <Route path="verify-phone" element={<PhoneVerification />} />
                     <Route path="track-order" element={<TrackOrder />} />
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
@@ -369,6 +371,7 @@ function App() {
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
                     <Route path="verify-email" element={<EmailVerification />} />
+                    <Route path="verify-phone" element={<PhoneVerification />} />
                     <Route path="track-order" element={<TrackOrder />} />
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
@@ -477,6 +480,7 @@ function App() {
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
                     <Route path="verify-email" element={<EmailVerification />} />
+                    <Route path="verify-phone" element={<PhoneVerification />} />
                     <Route path="track-order" element={<TrackOrder />} />
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />

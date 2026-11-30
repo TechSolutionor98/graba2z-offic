@@ -113,13 +113,32 @@ const EmailVerification = () => {
     setError("")
 
     try {
-      await verifyEmail({
+      const data = await verifyEmail({
         email,
         code: verificationCode,
       })
 
-      setSuccess("Email verified successfully! Redirecting...")
       sessionStorage.removeItem("pendingVerificationEmail")
+
+      // Signup has a second half: proving the WhatsApp number. The account now
+      // exists and a token has been issued, which is what lets that page talk
+      // to the protected endpoints. An account with no number on it -- an older
+      // one, or a signup from the app -- skips straight through, so this cannot
+      // strand anybody on a step they have no way of completing.
+      if (data?.requiresPhoneVerification && !data?.isPhoneVerified) {
+        setSuccess("Email verified. Now let's confirm your WhatsApp number...")
+        setTimeout(() => {
+          navigate(getLocalizedPath("/verify-phone"), {
+            replace: true,
+            // Carried through so the customer still lands where they were
+            // headed once the number is proved.
+            state: { ...(location.state || {}), phone: data.phone || "" },
+          })
+        }, 1200)
+        return
+      }
+
+      setSuccess("Email verified successfully! Redirecting...")
       setTimeout(() => {
         // Registration often starts from the cart or a product page.
         const redirectTo = resolvePostAuthPath(location.state, getLocalizedPath)

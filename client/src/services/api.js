@@ -77,6 +77,21 @@ export const authAPI = {
       body: JSON.stringify({ email }),
     }),
 
+  // WhatsApp number verification. Both need the signed-in customer's token,
+  // which apiRequest attaches on its own -- so they only work after the email
+  // step has handed back a token, which is exactly when they are used.
+  sendPhoneCode: ({ phone, country } = {}) =>
+    apiRequest("/api/users/send-phone-code", {
+      method: "POST",
+      body: JSON.stringify({ ...(phone ? { phone } : {}), ...(country ? { country } : {}) }),
+    }),
+
+  verifyPhone: (code) =>
+    apiRequest("/api/users/verify-phone", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+    }),
+
   forgotPassword: (email) =>
     apiRequest("/api/users/forgot-password", {
       method: "POST",

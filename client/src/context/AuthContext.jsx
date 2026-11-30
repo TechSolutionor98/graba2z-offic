@@ -303,6 +303,22 @@ export const AuthProvider = ({ children }) => {
     })
   }
 
+  // WhatsApp number verification. `sendPhoneCode` may carry a corrected number;
+  // on success the stored user is updated in place so the rest of the app sees
+  // the number as proved without needing a reload or a re-login.
+  const sendPhoneCode = async ({ phone, country } = {}) => {
+    return await authAPI.sendPhoneCode({ phone, country })
+  }
+
+  const verifyPhone = async (code) => {
+    const data = await authAPI.verifyPhone(code)
+    dispatch({
+      type: AUTH_ACTIONS.UPDATE_PROFILE,
+      payload: { isPhoneVerified: true },
+    })
+    return data
+  }
+
   // Clear error function
   const clearError = () => {
     dispatch({ type: AUTH_ACTIONS.CLEAR_ERROR })
@@ -369,6 +385,8 @@ export const AuthProvider = ({ children }) => {
     register,
     verifyEmail,
     resendVerification,
+    sendPhoneCode,
+    verifyPhone,
     logout,
     updateProfile,
     setPassword,

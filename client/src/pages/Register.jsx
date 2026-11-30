@@ -4,6 +4,9 @@ import { useState, useEffect } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import axios from "axios"
 import { Gift } from "lucide-react"
+import PhoneInput from "react-phone-number-input"
+import "react-phone-number-input/style.css"
+import "../styles/phoneInput.css"
 import { useAuth } from "../context/AuthContext"
 import { useLanguage } from "../context/LanguageContext"
 import { useCurrency } from "../context/CurrencyContext"
@@ -16,6 +19,7 @@ const Register = () => {
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phone: "",
     password: "",
     confirmPassword: "",
   })
@@ -26,7 +30,7 @@ const Register = () => {
 
   const navigate = useNavigate()
   const { register } = useAuth()
-  const { formatPrice } = useCurrency()
+  const { formatPrice, currentCountry } = useCurrency()
   const { isEnabled: referralEnabled } = useReferral()
   const [searchParams] = useSearchParams()
 
@@ -144,6 +148,15 @@ const Register = () => {
     }
 
     // Password validation
+    // Only the obvious mistakes are caught here. Whether the number is in a
+    // shape WhatsApp will accept is the server's call -- it owns the rule, and
+    // duplicating it in the browser is how the two drift apart.
+    if (!formData.phone.trim()) {
+      newErrors.phone = "WhatsApp number is required"
+    } else if (formData.phone.replace(/\D/g, "").length < 8) {
+      newErrors.phone = "Enter a valid WhatsApp number"
+    }
+
     if (!formData.password) {
       newErrors.password = "Password is required"
     } else if (formData.password.length < 6) {
@@ -159,6 +172,13 @@ const Register = () => {
 
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
+  }
+
+  // PhoneInput yields the E.164 value itself (or undefined when the field is
+  // cleared), not a DOM event, so it cannot go through handleChange.
+  const handlePhoneChange = (value) => {
+    setFormData((prev) => ({ ...prev, phone: value || "" }))
+    setErrors((prev) => ({ ...prev, phone: "" }))
   }
 
   const handleSubmit = async (e) => {
@@ -183,6 +203,8 @@ const Register = () => {
 
       await register({
         name: formData.name.trim(),
+        phone: formData.phone.trim(),
+        country: (localStorage.getItem("selected-country-code") || "AE").toLowerCase(),
         email: normalizedEmail,
         password: formData.password,
         ...(referralCode ? { referralCode } : {}),
@@ -324,6 +346,30 @@ const Register = () => {
                       placeholder="Enter your email address"
                     />
                     {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="phone" className="block text-sm font-medium text-gray-700">
+                    <TranslatedText>WhatsApp Number</TranslatedText>
+                  </label>
+                  <div className="mt-1">
+                    <PhoneInput
+                      id="phone"
+                      international
+                      defaultCountry={currentCountry?.code || "AE"}
+                      value={formData.phone}
+                      onChange={handlePhoneChange}
+                      className="w-full"
+                      placeholder="Enter WhatsApp number"
+                    />
+                    {errors.phone ? (
+                      <p className="mt-1 text-sm text-red-600">{errors.phone}</p>
+                    ) : (
+                      <p className="mt-1 text-xs text-gray-500">
+                        <TranslatedText>We'll send a verification code to this number on WhatsApp.</TranslatedText>
+                      </p>
+                    )}
                   </div>
                 </div>
 
