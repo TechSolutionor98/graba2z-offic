@@ -105,20 +105,20 @@ const pricing = (p) => {
   return { price: regular || offer, was: null }
 }
 
-// Must stay in step with determineAvailability() in
-// server/routes/googleMerchantRoutes.js. Google reads both this page and the
-// Merchant Center feed, and when the two disagree it believes the page and
-// quietly reverts the feed -- which is exactly what happened: a product marked
-// in stock by hand in Merchant Center went back to "out of stock" within the
-// day, because this function was missing the last rule below.
+// This mirrors what the shop actually does. ProductDetails treats
+// countInStock <= 0 as out of stock and shows "Notify me when available"
+// instead of a buy button, whatever the stockStatus dropdown says -- so a
+// product with the dropdown on "In Stock" and a count of zero cannot be
+// bought. Saying InStock here would advertise an item the site refuses to
+// sell, and Google checks by reading this very page.
+//
+// Note that determineAvailability() in server/routes/googleMerchantRoutes.js
+// does NOT agree: it returns in_stock on the dropdown alone. That feed is the
+// one out of step with the shop, not this.
 const availability = (p) => {
   if (p.stockStatus === "Out of Stock") return "https://schema.org/OutOfStock"
   if (p.stockStatus === "PreOrder") return "https://schema.org/PreOrder"
   if (Number(p.countInStock) > 0) return "https://schema.org/InStock"
-  // An admin who set "In Stock" has said so deliberately, and the shop sells
-  // the item on that basis whatever the counter happens to say. 74 active
-  // products are in that state, so this is the normal case, not an edge one.
-  if (p.stockStatus === "In Stock") return "https://schema.org/InStock"
   return "https://schema.org/OutOfStock"
 }
 
