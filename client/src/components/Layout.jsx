@@ -19,7 +19,7 @@ function WhatsAppButton({ raised = false }) {
       // Raised on pages with a sticky action bar, which occupies the space this
       // normally floats in. Left where it is, it lands on top of Buy Now or
       // Checkout and swallows the tap.
-      className={`fixed ${raised ? "bottom-[150px]" : "bottom-24"} md:bottom-20 right-4 z-50`}
+      className={`fixed ${raised ? "bottom-[150px]" : "bottom-20"} md:bottom-6 left-4 md:left-6 z-50`}
       aria-label="Chat on WhatsApp"
       style={{ transition: 'transform 0.2s' }}
     >
