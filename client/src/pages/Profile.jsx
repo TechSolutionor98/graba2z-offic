@@ -22,6 +22,7 @@ import {
   Calendar,
   Layers,
   Gift,
+  ShieldCheck,
 } from "lucide-react"
 import { useToast } from "../context/ToastContext"
 import { useLanguage } from "../context/LanguageContext"
@@ -34,6 +35,7 @@ import LoyaltyPointsPanel from "../components/LoyaltyPointsPanel"
 import GrabCoin from "../components/GrabCoin"
 import { useLoyalty } from "../context/LoyaltyContext"
 import ReferralPanel from "../components/ReferralPanel"
+import PhoneVerificationCard from "../components/PhoneVerificationCard"
 import { useReferral } from "../context/ReferralContext"
 
 const API_BASE_URL = `${config.API_URL}/api`
@@ -56,6 +58,7 @@ const Profile = () => {
     name: "",
     email: "",
     phone: "",
+    isPhoneVerified: false,
     gender: "",
     dateOfBirth: "",
   })
@@ -108,6 +111,7 @@ const Profile = () => {
         name: data.name || "",
         email: data.email || "",
         phone: data.phone || "",
+        isPhoneVerified: Boolean(data.isPhoneVerified),
         gender: data.gender || "",
         dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split("T")[0] : "",
       })
@@ -127,6 +131,10 @@ const Profile = () => {
         name: profile.name,
         email: profile.email,
         phone: profile.phone,
+        // Which dial code a local number ("0501234567") belongs to. Without it
+        // the server has to assume, and a Saudi customer's 05... would be
+        // saved as a UAE number.
+        country: String(currentCountry?.code || "AE").toLowerCase(),
         gender: profile.gender || undefined,
         dateOfBirth: profile.dateOfBirth || undefined,
       }
@@ -139,6 +147,7 @@ const Profile = () => {
         name: data.name || "",
         email: data.email || "",
         phone: data.phone || "",
+        isPhoneVerified: Boolean(data.isPhoneVerified),
         gender: data.gender || "",
         dateOfBirth: data.dateOfBirth ? data.dateOfBirth.split("T")[0] : "",
       })
@@ -437,6 +446,21 @@ const Profile = () => {
           </button>
 
           <button
+            onClick={() => setActiveTab("verify-number")}
+            className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all font-semibold text-sm ${
+              activeTab === "verify-number"
+                ? "bg-lime-50 text-lime-700 border-l-4 border-lime-600"
+                : "text-gray-600 hover:bg-gray-50 hover:text-gray-900 border-l-4 border-transparent"
+            }`}
+          >
+            <ShieldCheck size={18} />
+            <span className="flex-1 text-left">WhatsApp Number</span>
+            {!profile.isPhoneVerified && (
+              <span className="h-2 w-2 rounded-full bg-amber-500" aria-label="Not verified" />
+            )}
+          </button>
+
+          <button
             onClick={() => setActiveTab("addresses")}
             className={`w-full flex items-center space-x-3 px-4 py-3 rounded-xl transition-all font-semibold text-sm ${
               activeTab === "addresses"
@@ -532,6 +556,21 @@ const Profile = () => {
                   <div>
                     <span className="text-xs text-gray-500 font-medium block">Phone Number</span>
                     <span className="font-bold text-gray-800 text-sm md:text-base">{profile.phone || "Not specified"}</span>
+                    {/* Where an older customer actually notices the number is
+                        unproved -- the tab alone is easy to walk past. */}
+                    {profile.isPhoneVerified ? (
+                      <span className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-lime-700">
+                        <ShieldCheck size={12} /> Verified
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab("verify-number")}
+                        className="mt-1 inline-flex items-center gap-1 text-xs font-bold text-amber-700 hover:text-amber-800 underline"
+                      >
+                        Not verified — verify now
+                      </button>
+                    )}
                   </div>
                 </div>
 
@@ -710,6 +749,17 @@ const Profile = () => {
           )}
 
           {/* TAB: ADDRESS BOOK */}
+          {activeTab === "verify-number" && (
+            <PhoneVerificationCard
+              phone={profile.phone}
+              isPhoneVerified={profile.isPhoneVerified}
+              // Re-read rather than trusting the local guess: the server may
+              // have normalised the number into a different shape than the one
+              // that was typed, and that is the one to show from now on.
+              onVerified={fetchFullProfile}
+            />
+          )}
+
           {activeTab === "addresses" && (
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
