@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect, useMemo } from "react"
+import { useState, useEffect, useMemo, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useLocation } from "react-router-dom"
 import axios from "axios"
@@ -27,6 +27,7 @@ import { readMetaAttribution } from "../utils/metaAttribution"
 import TranslatedText from "../components/TranslatedText"
 import PhoneInput from 'react-phone-number-input'
 import PromoPopup from "../components/PromoPopup"
+import CheckoutPhoneVerifyModal from "../components/CheckoutPhoneVerifyModal"
 import 'react-phone-number-input/style.css'
 import '../styles/phoneInput.css'
 
@@ -192,6 +193,20 @@ const ReviewSection = ({ id, number, title, summary, extra, open, onToggle, chil
 const Checkout = () => {
   const navigate = useNavigate()
   const { user } = useAuth()
+
+  // Accounts made before sign-up asked for a WhatsApp number have never proved
+  // one, and a courier with an unreachable number is a failed delivery. Those
+  // shoppers prove it on this page when they press the order button, and the
+  // order they asked for runs the moment it passes -- see handlePlaceOrder.
+  //
+  // `=== false` rather than a falsy test on purpose: a server that predates
+  // this field omits it, and treating "I don't know" as "not verified" would
+  // stop every order on the site. Unknown means let it through.
+  const [showPhoneGate, setShowPhoneGate] = useState(false)
+  // Set the instant the server accepts a code, so the retry below sees it
+  // without waiting for the auth context to come back round through a render.
+  const phoneClearedRef = useRef(false)
+  const phoneNeedsVerifying = Boolean(user) && user?.isPhoneVerified === false
   const {
     cartItems,
     cartTotal,
@@ -1505,6 +1520,21 @@ const Checkout = () => {
       return
     }
     if (!validatePayment()) return
+
+    // The WhatsApp gate. It stands here, before any of the order paths below,
+    // so that card, Tabby, Tamara and COD are all covered by one check rather
+    // than four. On success the modal calls back into this same function and
+    // the order carries on exactly where it left off.
+    //
+    // It needs a number to send a code to; with the field still empty there is
+    // nothing to verify, so it stands aside and lets the validation further
+    // down ask for the number first.
+    const phoneToVerify = deliveryType === "pickup" ? pickupDetails.phone : formData.phone
+    if (phoneNeedsVerifying && !phoneClearedRef.current && phoneToVerify) {
+      setError(null)
+      setShowPhoneGate(true)
+      return
+    }
 
     if (selectedPaymentMethod === "cod") {
       // handleSubmit runs the full home/pickup validation itself, then creates the COD
@@ -3536,6 +3566,30 @@ const Checkout = () => {
               </div>
             </div>
           </div>
+        )}
+
+        {phoneNeedsVerifying && !phoneClearedRef.current && (
+          <CheckoutPhoneVerifyModal
+            open={showPhoneGate}
+            phone={deliveryType === "pickup" ? pickupDetails.phone : formData.phone}
+            onVerified={() => {
+              // Mark it cleared before re-entering handlePlaceOrder: the auth
+              // context has been told, but that lands on the next render, and
+              // the call below happens in this one -- without the ref the gate
+              // would simply open again.
+              phoneClearedRef.current = true
+              setShowPhoneGate(false)
+              handlePlaceOrder()
+            }}
+            onUnavailable={() => {
+              // The gateway is down or unconfigured. Nobody can verify, so the
+              // order goes ahead unproved rather than being lost.
+              phoneClearedRef.current = true
+              setShowPhoneGate(false)
+              handlePlaceOrder()
+            }}
+            onClose={() => setShowPhoneGate(false)}
+          />
         )}
 
         <PromoPopup pageKey="checkout" delayMs={3000} />

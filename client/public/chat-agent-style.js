@@ -57,18 +57,25 @@
       "70%{box-shadow:" + ring("16px", "0") + "}",
       "100%{box-shadow:" + ring("0", "0") + "}}",
 
-      // Idle for most of the cycle, then a quick wave. Held to one short
-      // burst per 6s so it reads as a nudge, not as a thing that never
-      // stops moving.
-      "@keyframes grabChatWave{",
-      "0%,70%,100%{transform:scale(1) rotate(0)}",
-      "75%{transform:scale(1.12) rotate(-10deg)}",
-      "81%{transform:scale(1.12) rotate(10deg)}",
-      "87%{transform:scale(1.12) rotate(-7deg)}",
-      "93%{transform:scale(1.06) rotate(0)}}",
+      // A bounce every 6s: still for roughly five of them, then two hops and
+      // back to rest. The whole move lives in the last 20% of the cycle, which
+      // is what keeps it a glance-catcher rather than something that jiggles
+      // without pause and gets tuned out (or shut off) within a minute.
+      //
+      // Each step carries its own easing, because that is what makes a bounce
+      // read as weight: fast leaving the ground, slow at the top, accelerating
+      // back down. A single ease-in-out across the lot just looks like drifting.
+      // The second hop is deliberately much smaller -- that falloff is the part
+      // the eye reads as bouncing rather than as two separate jumps.
+      "@keyframes grabChatBounce{",
+      "0%,76%{transform:translateY(0);animation-timing-function:cubic-bezier(.3,0,.4,1)}",
+      "83%{transform:translateY(-16px);animation-timing-function:cubic-bezier(.6,0,.8,1)}",
+      "89%{transform:translateY(0);animation-timing-function:cubic-bezier(.3,0,.4,1)}",
+      "93%{transform:translateY(-6px);animation-timing-function:cubic-bezier(.6,0,.8,1)}",
+      "97%,100%{transform:translateY(0)}}",
 
-      ".launch{animation:grabChatPulse 2.6s ease-out infinite,grabChatWave 6s ease-in-out infinite}",
-      // On hover the wave is dropped so the widget's own hover scale can take
+      ".launch{animation:grabChatPulse 2.6s ease-out infinite,grabChatBounce 6s linear infinite}",
+      // On hover the bounce is dropped so the widget's own hover scale can take
       // over — an animated transform would otherwise beat it and the button
       // would feel dead under the cursor.
       ".launch:hover,.launch:focus-visible{animation:grabChatPulse 2.6s ease-out infinite}",
