@@ -270,6 +270,10 @@
           addScript("https://wamarketing.techatooz.com/widget.js", {
             "data-agent": "ag_d5165e6949154fb5ea5c",
           })
+          // Our skin for it: animates the button and moves the greeting
+          // bubble beside it. It waits for the widget to mount, so the order
+          // these two finish in does not matter.
+          addScript("/chat-agent-style.js")
         }
         function loadThirdParty() {
           if (loaded) return
