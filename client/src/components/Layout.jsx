@@ -84,107 +84,26 @@ function Layout() {
     }
   }, [isMobileViewport])
 
-  // Manage AI Chat Widget position on mobile so it doesn't overlap
-  // the mobile bottom navigation bar (Home, Cart, Wishlist, Account) or
-  // the sticky action bar (Buy Now, Add to Cart) on product and cart pages.
+  // The chat widget's round button sits exactly where the mobile bottom nav
+  // (Home, Cart, Wishlist, Account) and the sticky action bar (Buy Now, Add to
+  // Cart) live, so it has to be lifted clear on those pages. This variable is
+  // the only part of that which needs React: it depends on the route.
+  //
+  // Everything else about the widget — its styling, its animation and the text
+  // on its greeting bubble — lives in public/chat-agent-style.js, which reads
+  // this variable from inside the widget's shadow root and also covers the
+  // landing page and download-app page, where this component never mounts.
+  //
+  // Nothing here may write into that shadow root. This effect used to pin the
+  // bubble's text with its own MutationObserver; when a second script started
+  // doing the same with different text, the two rewrote the node inside each
+  // other's callbacks forever and locked up the main thread. One owner only.
   useEffect(() => {
-    const isRaised = Boolean(hasStickyActionBar)
-    const bottomValue = isRaised ? "150px" : "80px"
-
-    if (typeof document !== "undefined") {
-      document.documentElement.style.setProperty("--chat-agent-bottom", bottomValue)
-    }
-
-    const targetGreeting = "I'm here to assist you."
-
-    const applyStyleToShadow = () => {
-      if (typeof document === "undefined") return false
-      const host = document.querySelector("[data-chat-agent]")
-      if (host && host.shadowRoot) {
-        if (!host.shadowRoot.getElementById("grabatoz-chat-position-fix")) {
-          const styleTag = document.createElement("style")
-          styleTag.id = "grabatoz-chat-position-fix"
-          styleTag.textContent = `
-            @media (max-width: 767px) {
-              .launch:not(.open) {
-                bottom: var(--chat-agent-bottom, 80px) !important;
-                right: 16px !important;
-              }
-              .teaser {
-                bottom: calc(var(--chat-agent-bottom, 80px) + 11px) !important;
-                right: 80px !important;
-                max-width: calc(100vw - 165px) !important;
-                font-size: 12px !important;
-                white-space: nowrap !important;
-                padding: 7px 26px 7px 11px !important;
-                line-height: 1.2 !important;
-                border-radius: 20px !important;
-                display: flex !important;
-                align-items: center !important;
-              }
-              .teaser .tt {
-                white-space: nowrap !important;
-                overflow: hidden !important;
-                text-overflow: ellipsis !important;
-              }
-              .teaser button {
-                top: 50% !important;
-                transform: translateY(-50%) !important;
-                right: 6px !important;
-                padding: 2px !important;
-              }
-            }
-            @media (min-width: 481px) and (max-width: 767px) {
-              .panel {
-                bottom: calc(var(--chat-agent-bottom, 80px) + 72px) !important;
-                right: 16px !important;
-              }
-            }
-          `
-          host.shadowRoot.appendChild(styleTag)
-        }
-
-        const updateGreeting = () => {
-          const tt = host.shadowRoot.querySelector(".tt")
-          if (tt && tt.textContent !== targetGreeting) {
-            tt.textContent = targetGreeting
-          }
-        }
-
-        updateGreeting()
-
-        if (!host.shadowRoot._greetingObserver) {
-          const teaser = host.shadowRoot.querySelector(".teaser")
-          if (teaser) {
-            const observer = new MutationObserver(updateGreeting)
-            observer.observe(teaser, { childList: true, subtree: true, characterData: true })
-            host.shadowRoot._greetingObserver = observer
-          }
-        }
-
-        return true
-      }
-      return false
-    }
-
-    applyStyleToShadow()
-
-    const observer = new MutationObserver(() => {
-      applyStyleToShadow()
-    })
-
-    if (typeof document !== "undefined" && document.body) {
-      observer.observe(document.body, { childList: true, subtree: true })
-    }
-
-    const timer = setInterval(applyStyleToShadow, 800)
-    const stopTimer = setTimeout(() => clearInterval(timer), 8000)
-
-    return () => {
-      observer.disconnect()
-      clearInterval(timer)
-      clearTimeout(stopTimer)
-    }
+    if (typeof document === "undefined") return
+    document.documentElement.style.setProperty(
+      "--chat-agent-bottom",
+      hasStickyActionBar ? "150px" : "80px",
+    )
   }, [hasStickyActionBar])
 
   return (

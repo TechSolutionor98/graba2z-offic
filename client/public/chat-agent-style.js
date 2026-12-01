@@ -28,6 +28,12 @@
 
   var DEFAULT_RGB = "22,163,74" // the widget's own default green, used if we can't read the real one
 
+  // How many times we are willing to put our text back before giving up. The
+  // widget itself writes the bubble once, ~4s after load, so anything beyond a
+  // handful means something else is fighting us. See the comment at the
+  // observer below for why losing that fight has to be survivable.
+  var MAX_TEXT_WRITES = 20
+
   /** "rgb(22, 163, 74)" -> "22,163,74", so we can build rgba() with our own alpha. */
   function toRgbParts(value) {
     var parts = String(value || "").match(/\d+(?:\.\d+)?/g)
@@ -97,10 +103,28 @@
       "width:12px;height:12px;background:#fff;border-radius:2px;",
       "transform:translateY(-50%) rotate(45deg)}",
 
-      // Phones: the bubble shares the row with the button, so cap it against
-      // the viewport instead of the vendor's calc(100vw - 110px), which
-      // assumed the bubble had the full width to itself.
-      "@media (max-width:430px){.teaser{max-width:calc(100vw - 120px);font-size:13.5px;padding:11px 30px 11px 13px}}",
+      // The dismiss X: centred now that the bubble is a single row.
+      ".teaser button{top:50%;transform:translateY(-50%);" + near + ":7px;" + far + ":auto;padding:3px}",
+
+      // --- phones ----------------------------------------------------------
+      // The button's default 20px puts it on top of the mobile bottom nav
+      // (Home, Cart, Wishlist, Account) and, on product and cart pages, on the
+      // Buy Now / Checkout bar. Layout.jsx sets --chat-agent-bottom per route;
+      // custom properties inherit into the shadow root, so we can read it here.
+      // The bubble follows the button up by the same amount.
+      "@media (max-width:767px){",
+      ".launch:not(.open){bottom:var(--chat-agent-bottom,80px);" + near + ":16px}",
+      ".teaser{bottom:calc(var(--chat-agent-bottom,80px) + 29px);" + near + ":86px;",
+      // 86px of our own offset plus 80px to clear the site's WhatsApp bubble,
+      // which floats at left:16px and is 56px wide. Without this the greeting
+      // lies over it on a narrow phone and eats the tap. It may wrap to two
+      // lines here; the centring above keeps it level with the button anyway.
+      "max-width:calc(100vw - 166px);font-size:13.5px;padding:11px 30px 11px 13px}",
+      ".panel{bottom:calc(var(--chat-agent-bottom,80px) + 72px);" + near + ":16px}}",
+
+      // Below 481px the vendor makes the panel full-screen, so it must not
+      // keep the raised bottom above or it hangs off the top of the screen.
+      "@media (max-width:480px){.panel{bottom:0;" + near + ":0}}",
 
       // The vendor's reduced-motion block runs before ours, so repeat it.
       "@media (prefers-reduced-motion:reduce){.launch{animation:none}.teaser{animation:none}}",
@@ -132,16 +156,27 @@
     var label = root.querySelector(".teaser .tt")
     if (!label) return
 
-    var apply = function () {
-      // The guard stops the observer from re-triggering itself forever.
-      if (label.textContent !== TEASER_TEXT) label.textContent = TEASER_TEXT
-    }
-    apply()
-    new window.MutationObserver(apply).observe(label, {
-      childList: true,
-      characterData: true,
-      subtree: true,
+    // This node must have exactly one writer. If anything else also rewrites
+    // it, each write lands in the other's observer callback, and because those
+    // callbacks are microtasks the two never yield back to the event loop —
+    // the whole tab locks up. That is not hypothetical: Layout.jsx used to pin
+    // this text to a different string, and together the two froze every page.
+    //
+    // Layout.jsx no longer touches it, so the guard below is enough on its own.
+    // The counter is a backstop for the next time someone adds a second
+    // writer: we lose the argument and the bubble shows their text, which is a
+    // cosmetic bug instead of an unusable site.
+    var writes = 0
+    var textObserver = new window.MutationObserver(function () {
+      if (label.textContent === TEASER_TEXT) return
+      if (++writes > MAX_TEXT_WRITES) {
+        textObserver.disconnect()
+        return
+      }
+      label.textContent = TEASER_TEXT
     })
+    if (label.textContent !== TEASER_TEXT) label.textContent = TEASER_TEXT
+    textObserver.observe(label, { childList: true, characterData: true, subtree: true })
   }
 
   function findHost() {
