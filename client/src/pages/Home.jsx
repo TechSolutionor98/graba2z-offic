@@ -34,7 +34,7 @@ import BrandSlider from "../components/BrandSlider"
 import DynamicSection from "../components/DynamicSection"
 import TranslatedText from "../components/TranslatedText"
 import PromoPopup from "../components/PromoPopup"
-import TipTapRenderer from "../components/TipTapRenderer"
+import TranslatedTipTapRenderer from "../components/TranslatedTipTapRenderer"
 
 import config from "../config/config"
 
@@ -1732,10 +1732,15 @@ const Home = () => {
       </section>
 
       {/* Home Page SEO Content Section - Above Footer */}
+      {/* The translated renderer, not the plain one: this block is free HTML
+          written in the admin SEO manager, so none of it passes through the
+          UI dictionary. The plain renderer also leaves `dir` unset, which on
+          the Arabic site drops English paragraphs into an RTL container and
+          throws their full stops to the front of the line. */}
       {homeSeoContent && (
         <section className="py-8 md:py-12 bg-white border-t border-gray-100 mt-6">
           <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
-            <TipTapRenderer content={homeSeoContent} />
+            <TranslatedTipTapRenderer content={homeSeoContent} />
           </div>
         </section>
       )}
