@@ -123,8 +123,10 @@ served by this backend. The website keeps its own strings and so must the app:
 use the platform's normal localisation (`Localizable.strings` on iOS,
 `strings.xml` on Android, ARB files on Flutter).
 
-There is a machine-translation service the website uses for on-the-fly
-translation of loose text, at `https://langaimodel.grabatoz.ae`:
+There is a machine-translation endpoint the website uses for on-the-fly
+translation of loose text, on the main API at `https://api.grabatoz.ae`. It is
+backed by Bing; the self-hosted model that used to sit behind
+`langaimodel.grabatoz.ae` is no longer called:
 
 ```
 POST /api/translate/en-ar     body: { "texts": ["Add to cart", "Checkout"] }
@@ -135,10 +137,10 @@ GET  /health                  readiness check
 
 **Do not build the app on this.** Three reasons:
 
-1. It returned nothing when this document was written — treat it as unavailable
-   until you confirm otherwise.
-2. It answers `503` while the model is loading. The website retries and falls
-   back to the English text; an app would have to do the same.
+1. It depends on an unofficial Bing client, which can break without warning.
+   The website treats a failure as "no translation" and shows the English.
+2. The first call in a server process pays a ~12 second handshake with Bing.
+   The website warms that up once; an app hitting a cold server would wait.
 3. Machine translation of UI labels is worse than a human-written strings file,
    and it costs a network round trip on every screen.
 
