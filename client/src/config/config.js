@@ -16,8 +16,11 @@ const resolveTranslationApiUrl = () => {
 
   if (envUrl && /^https?:\/\//i.test(envUrl)) return envUrl.replace(/\/$/, "")
 
-  // Live fallback.
-  return "https://langaimodel.grabatoz.ae" // Production translation API on VPS
+  // The main API, not the model service on its own subdomain. Both speak the
+  // same /api/translate contract, but only the API has the Bing fallback behind
+  // it, so a model that is down, overloaded or -- as happened -- missing its DNS
+  // record no longer leaves the Arabic site serving English.
+  return resolveApiUrl()
 }
 
 const config = {

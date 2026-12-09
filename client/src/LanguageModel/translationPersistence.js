@@ -123,3 +123,32 @@ export const getAllPersistentTranslations = async () => {
     return {};
   }
 };
+
+/**
+ * Drop stored entries whose "translation" is just the English back again.
+ *
+ * While the model service was unreachable, every failed translation was saved
+ * with the source text as its own translation. Those entries look like perfectly
+ * good cache hits, so the page never asks for them again -- the Arabic site
+ * would stay English on every device that visited during the outage, no matter
+ * what was fixed on the server. The save path no longer writes them; this
+ * clears the ones already on disk, once, the first time a device loads.
+ *
+ * @returns {Promise<number>} how many entries were removed
+ */
+export const purgeUntranslatedEntries = async (ids) => {
+  if (!ids || ids.length === 0) return 0;
+  try {
+    const db = await initDB();
+    return new Promise((resolve) => {
+      const transaction = db.transaction([STORE_NAME], 'readwrite');
+      const store = transaction.objectStore(STORE_NAME);
+      ids.forEach((id) => store.delete(id));
+      transaction.oncomplete = () => resolve(ids.length);
+      transaction.onerror = () => resolve(0);
+    });
+  } catch (error) {
+    console.warn('Persistent cache purge failed:', error);
+    return 0;
+  }
+};

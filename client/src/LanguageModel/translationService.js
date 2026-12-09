@@ -10,7 +10,8 @@ import config from '../config/config';
 import { 
   getAllPersistentTranslations, 
   savePersistentTranslation,
-  savePersistentTranslationsBatch 
+  savePersistentTranslationsBatch,
+  purgeUntranslatedEntries
 } from './translationPersistence';
 
 // Translation Model Service URL
@@ -25,9 +26,26 @@ const translationCache = new Map();
 const hydrateCache = async () => {
   try {
     const saved = await getAllPersistentTranslations();
+
+    // Entries that stored the English as its own translation are not hits, they
+    // are a failure that was written down. They were created while the model
+    // service was unreachable, and left alone they would keep those strings in
+    // English forever, because a hit is never re-requested. Drop them on sight,
+    // here and on disk, so the page asks for them again.
+    const poisoned = [];
     Object.entries(saved).forEach(([key, value]) => {
+      const source = key.slice(key.indexOf(':') + 1);
+      if (!value || value === source) {
+        poisoned.push(key);
+        return;
+      }
       translationCache.set(key, value);
     });
+
+    if (poisoned.length > 0) {
+      purgeUntranslatedEntries(poisoned);
+      console.log(`[TranslationService] Dropped ${poisoned.length} untranslated cache entries`);
+    }
     console.log(`[TranslationService] Hydrated cache with ${translationCache.size} entries`);
   } catch (err) {
     console.warn('[TranslationService] Hydration failed:', err);
@@ -145,13 +163,24 @@ const flushQueue = async (direction) => {
     const data = await response.json();
     
     if (data.success && data.translations) {
-      // Cache and resolve all translations
+      // Cache and resolve all translations.
+      //
+      // Only a real translation is cached. When the server could not translate
+      // a string it sends back an empty one, and the page falls back to the
+      // English -- but storing that English AS the Arabic would make the
+      // failure permanent: this cache is on disk, so the string would still be
+      // English weeks after the outage was fixed, on every device that saw it.
+      // A string we could not translate is simply left to be asked again.
       const batchToSave = {};
       texts.forEach((text, index) => {
-        const translation = data.translations[index] || text;
-        const cacheKey = `${direction}:${text}`;
-        translationCache.set(cacheKey, translation);
-        batchToSave[cacheKey] = translation;
+        const candidate = data.translations[index];
+        const usable = typeof candidate === 'string' && candidate.trim() !== '' && candidate !== text;
+        const translation = usable ? candidate : text;
+        if (usable) {
+          const cacheKey = `${direction}:${text}`;
+          translationCache.set(cacheKey, translation);
+          batchToSave[cacheKey] = translation;
+        }
         callbacks[index].forEach(cb => cb.resolve(translation));
       });
       
@@ -376,7 +405,18 @@ export const populateTranslationCache = (text, translation, direction = 'en-ar')
 export const warmup = async () => {
   console.log('[TranslationService] Warming up model...');
   try {
-    await checkHealth();
+    // One throwaway string, sent the moment the shopper picks Arabic.
+    //
+    // The server's fallback has to shake hands with Bing before it can
+    // translate anything, and that handshake takes several seconds. Doing it
+    // here means it happens while the page is still laying out, instead of in
+    // front of the first batch of real content. It is one request, it is
+    // cached server-side for everyone after, and if it fails nothing is lost.
+    await fetch(`${TRANSLATION_API_URL}/api/translate/en-ar`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: 'Welcome' }),
+    });
   } catch (err) {
     // Ignore errors
   }
