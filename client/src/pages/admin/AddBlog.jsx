@@ -519,6 +519,7 @@ const AddBlog = () => {
                   content={formData.description}
                   onChange={handleDescriptionChange}
                   placeholder="Write your blog content here..."
+                  enableYoutube
                 />
               </div>
             </div>

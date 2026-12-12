@@ -18,7 +18,10 @@ import TranslatedText from "../components/TranslatedText"
 const API_BASE_URL = `${config.API_URL}`
 
 const BlogPost = () => {
-  const { slug } = useParams()
+  // The route is "blogs/*" because slugs are nested paths; the single-segment
+  // ":slug" form is still read so an older route definition keeps working.
+  const params = useParams()
+  const slug = String(params["*"] || params.slug || "").replace(/^\/+|\/+$/g, "")
   const { getLocalizedPath, isArabic } = useLanguage()
   const [blog, setBlog] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -122,7 +125,10 @@ const BlogPost = () => {
     setError("")
 
     try {
-      const response = await axios.get(`${API_BASE_URL}/api/blogs/slug/${slug}`)
+      if (!slug) throw new Error("Blog not found")
+      // Encoded as one segment: the API route is /slug/:slug, and the slashes in
+      // a nested slug would otherwise be read as extra path segments (404).
+      const response = await axios.get(`${API_BASE_URL}/api/blogs/slug/${encodeURIComponent(slug)}`)
       setBlog(response.data)
     } catch (error) {
       console.error("Error fetching blog:", error)

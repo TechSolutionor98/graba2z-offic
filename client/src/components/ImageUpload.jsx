@@ -7,7 +7,9 @@ import axios from "axios"
 import config from "../config/config"
 import { getFullImageUrl } from "../utils/imageUtils"
 
-const ImageUpload = ({ onImageUpload, currentImage, label = "Upload Image", multiple = false, isBanner = false, isProduct = false }) => {
+// `compact` shrinks the drop area for forms where the uploader sits in a narrow
+// side column (Edit Blog); the behaviour is unchanged.
+const ImageUpload = ({ onImageUpload, currentImage, label = "Upload Image", multiple = false, isBanner = false, isProduct = false, compact = false }) => {
   const [uploading, setUploading] = useState(false)
   const [uploadCount, setUploadCount] = useState(0)
   const [dragActive, setDragActive] = useState(false)
@@ -160,7 +162,7 @@ const ImageUpload = ({ onImageUpload, currentImage, label = "Upload Image", mult
 
       {/* Upload Area */}
       <div
-        className={`relative border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
+        className={`relative border-2 border-dashed rounded-lg ${compact ? "p-3" : "p-6"} text-center transition-colors ${
           dragActive
             ? "border-blue-500 bg-blue-50"
             : uploading
@@ -191,9 +193,9 @@ const ImageUpload = ({ onImageUpload, currentImage, label = "Upload Image", mult
             <>
               <div className="flex justify-center">
                 {currentImage && !multiple ? (
-                  <ImageIcon className="h-8 w-8 text-gray-400" />
+                  <ImageIcon className={`${compact ? "h-5 w-5" : "h-8 w-8"} text-gray-400`} />
                 ) : (
-                  <Upload className="h-8 w-8 text-gray-400" />
+                  <Upload className={`${compact ? "h-5 w-5" : "h-8 w-8"} text-gray-400`} />
                 )}
               </div>
               <div>

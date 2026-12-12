@@ -103,6 +103,18 @@ function RouteCanonical() {
   )
 }
 
+// One route serves both the blog list and a post. Blog slugs are nested paths
+// ("consumer-electronics/mouse/gaming-mice"), so a post needs a splat: ":slug"
+// only matches a single segment, and such posts rendered as a blank page under
+// every country prefix. A separate "blogs" route cannot sit beside "blogs/*"
+// either -- inside the "/:countryLang/*" parent the router ranks the longer
+// pattern first, and the list would open as a missing post.
+function BlogRoute() {
+  const params = useParams()
+  const slug = String(params["*"] || "").replace(/^\/+|\/+$/g, "")
+  return slug ? <BlogPost /> : <BlogList />
+}
+
 function RootRedirect() {
   const hasCountry = typeof window !== "undefined" && localStorage.getItem("selected-country-code")
   const savedLang = typeof window !== "undefined" && localStorage.getItem("preferred-language")
@@ -266,8 +278,7 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs" element={<BlogList />} />
-                    <Route path="blogs/:slug" element={<BlogPost />} />
+                    <Route path="blogs/*" element={<BlogRoute />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />
@@ -376,8 +387,7 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs" element={<BlogList />} />
-                    <Route path="blogs/:slug" element={<BlogPost />} />
+                    <Route path="blogs/*" element={<BlogRoute />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />
@@ -485,8 +495,7 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs" element={<BlogList />} />
-                    <Route path="blogs/:slug" element={<BlogPost />} />
+                    <Route path="blogs/*" element={<BlogRoute />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />

@@ -34,11 +34,13 @@ import {
   Columns3,
   Trash2,
   Type,
+  Youtube as YoutubeIcon,
 } from "lucide-react"
 import ImageUpload from "./ImageUpload"
 import VideoUpload from "./VideoUpload"
 import { Node } from "@tiptap/core"
 import { getFullImageUrl } from "../utils/imageUtils"
+import { parseYoutubeUrl, buildYoutubeEmbedUrl, getYoutubeThumbnailUrl } from "../utils/youtube"
 import "./TipTapEditor.css"
 
 // Custom Video Extension for TipTap
@@ -87,7 +89,100 @@ const Video = Node.create({
   },
 })
 
-const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description..." }) => {
+// YouTube embed. Saved as a wrapper div around an iframe so the public page can
+// keep it responsive (see .tiptap-youtube in TipTapEditor.css). Only the video
+// id and start time are kept as attributes; the iframe src is always rebuilt
+// from them, so pasted HTML cannot smuggle in a frame from anywhere else.
+const YoutubeEmbed = Node.create({
+  name: "youtube",
+  group: "block",
+  atom: true,
+  draggable: true,
+
+  addAttributes() {
+    return {
+      videoId: { default: null },
+      start: { default: 0 },
+    }
+  },
+
+  parseHTML() {
+    const fromIframe = (iframe) => {
+      const parsed = parseYoutubeUrl(iframe?.getAttribute("src") || "")
+      return parsed ? { videoId: parsed.videoId, start: parsed.start } : false
+    }
+
+    return [
+      {
+        tag: "div[data-youtube-video]",
+        getAttrs: (element) => fromIframe(element.querySelector("iframe")),
+      },
+      {
+        // A bare YouTube iframe pasted in from the "Share > Embed" box.
+        tag: "iframe[src]",
+        getAttrs: (element) => fromIframe(element),
+      },
+    ]
+  },
+
+  renderHTML({ node }) {
+    return [
+      "div",
+      { "data-youtube-video": "", class: "tiptap-youtube" },
+      [
+        "iframe",
+        {
+          src: buildYoutubeEmbedUrl(node.attrs.videoId, node.attrs.start),
+          title: "YouTube video player",
+          loading: "lazy",
+          frameborder: "0",
+          allow: "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share",
+          allowfullscreen: "true",
+          referrerpolicy: "strict-origin-when-cross-origin",
+        },
+      ],
+    ]
+  },
+
+  addCommands() {
+    return {
+      setYoutubeVideo:
+        (options) =>
+        ({ state, commands }) => {
+          if (!options?.videoId) return false
+          const node = {
+            type: this.name,
+            attrs: { videoId: options.videoId, start: options.start || 0 },
+          }
+
+          // With the cursor at the very start or end of a paragraph or heading,
+          // a plain insert splits that block and leaves an empty one behind (an
+          // empty heading even shows up in the post's table of contents). Put
+          // the video beside the block instead.
+          const { $from, empty } = state.selection
+          const block = $from.parent
+          if (empty && $from.depth === 1 && block.isTextblock && block.content.size > 0) {
+            if ($from.parentOffset === 0) return commands.insertContentAt($from.before(), node)
+            if ($from.parentOffset === block.content.size) return commands.insertContentAt($from.after(), node)
+          }
+
+          return commands.insertContent(node)
+        },
+    }
+  },
+})
+
+const TipTapEditor = ({
+  content = "",
+  onChange,
+  placeholder = "Enter description...",
+  // Shows the "Insert YouTube Video" button. The node itself is always
+  // registered, so an embed already in the content survives in every editor.
+  enableYoutube = false,
+  // CSS max-height for the writing area (e.g. "65vh"). When set, long content
+  // scrolls inside the editor and the toolbar stays in view.
+  maxHeight = "",
+}) => {
   const [showImageUpload, setShowImageUpload] = useState(false)
   const [showVideoUpload, setShowVideoUpload] = useState(false)
   const [showLinkDialog, setShowLinkDialog] = useState(false)
@@ -96,6 +191,8 @@ const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description
   const [imageAlt, setImageAlt] = useState("")
   const [showAltDialog, setShowAltDialog] = useState(false)
   const [altDraft, setAltDraft] = useState("")
+  const [showYoutubeDialog, setShowYoutubeDialog] = useState(false)
+  const [youtubeUrl, setYoutubeUrl] = useState("")
   const [editorContent, setEditorContent] = useState(content)
   const editorRef = useRef(null)
 
@@ -127,6 +224,7 @@ const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description
         },
       }),
       Video,
+      YoutubeEmbed,
       Link.configure({
         openOnClick: false,
         HTMLAttributes: {
@@ -211,6 +309,19 @@ const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description
     const fullVideoUrl = getFullImageUrl(videoUrl)
     editor.chain().focus().setVideo({ src: fullVideoUrl, controls: true }).run()
     setShowVideoUpload(false)
+  }
+
+  const youtubePreview = parseYoutubeUrl(youtubeUrl)
+
+  const closeYoutubeDialog = () => {
+    setShowYoutubeDialog(false)
+    setYoutubeUrl("")
+  }
+
+  const insertYoutubeVideo = () => {
+    if (!youtubePreview) return
+    editor.chain().focus().setYoutubeVideo(youtubePreview).run()
+    closeYoutubeDialog()
   }
 
   const insertLink = () => {
@@ -394,6 +505,20 @@ const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description
           <VideoIcon size={16} />
         </button>
 
+        {enableYoutube && (
+          <button
+            type="button"
+            onClick={() => setShowYoutubeDialog(true)}
+            className={`p-2 rounded hover:bg-gray-200 transition-colors ${
+              editor.isActive("youtube") ? "bg-gray-200 text-red-600" : "text-gray-700"
+            }`}
+            title="Insert YouTube Video"
+            aria-label="Insert YouTube Video"
+          >
+            <YoutubeIcon size={16} />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setShowLinkDialog(true)}
@@ -479,7 +604,7 @@ const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description
       )}
 
       {/* Editor Content */}
-      <div className="min-h-[200px]">
+      <div className="min-h-[200px] overflow-y-auto" style={maxHeight ? { maxHeight } : undefined}>
         <EditorContent editor={editor} />
       </div>
 
@@ -536,6 +661,76 @@ const TipTapEditor = ({ content = "", onChange, placeholder = "Enter description
                 className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50"
               >
                 Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* YouTube Dialog */}
+      {showYoutubeDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+              <YoutubeIcon size={20} className="text-red-600" />
+              Insert YouTube Video
+            </h3>
+
+            <label className="block text-sm font-medium text-gray-700 mb-1">YouTube link</label>
+            <input
+              type="url"
+              value={youtubeUrl}
+              onChange={(e) => setYoutubeUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault()
+                  insertYoutubeVideo()
+                }
+              }}
+              autoFocus
+              className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="https://www.youtube.com/watch?v=..."
+            />
+            {youtubeUrl.trim() && !youtubePreview ? (
+              <p className="text-xs text-red-600 mt-1">
+                That is not a YouTube video link. Paste the link from the address bar or the Share button.
+              </p>
+            ) : (
+              <p className="text-xs text-gray-400 mt-1">
+                Video, Shorts, live and youtu.be links all work. A start time in the link is kept.
+              </p>
+            )}
+
+            {youtubePreview && (
+              <div className="mt-4 relative rounded-lg overflow-hidden border border-gray-200 bg-black aspect-video">
+                <img
+                  src={getYoutubeThumbnailUrl(youtubePreview.videoId)}
+                  alt="Video thumbnail"
+                  className="w-full h-full object-cover"
+                />
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <span className="rounded-xl bg-red-600 px-4 py-2 text-white shadow-lg">
+                    <YoutubeIcon size={24} />
+                  </span>
+                </span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2 mt-6">
+              <button
+                type="button"
+                onClick={closeYoutubeDialog}
+                className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={insertYoutubeVideo}
+                disabled={!youtubePreview}
+                className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Insert Video
               </button>
             </div>
           </div>

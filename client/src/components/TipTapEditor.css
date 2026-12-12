@@ -225,3 +225,40 @@
 .ProseMirror .tableWrapper {
   overflow-x: auto;
 }
+
+/* YouTube embeds. Shared by the editor and the public renderer, which imports
+   this file too. The wrapper holds the 16:9 shape so the page does not jump
+   when the player loads. */
+.tiptap-youtube {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+  aspect-ratio: 16 / 9;
+  margin: 1.5rem auto;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: #000;
+}
+
+.tiptap-youtube iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* In the editor the player would swallow every click, so the embed could never
+   be selected, moved or deleted. Clicks go to the block instead. */
+.ProseMirror .tiptap-youtube {
+  cursor: pointer;
+}
+
+.ProseMirror .tiptap-youtube iframe {
+  pointer-events: none;
+}
+
+.ProseMirror .tiptap-youtube.ProseMirror-selectednode {
+  outline: 3px solid #2563eb;
+  outline-offset: 2px;
+}
