@@ -62,13 +62,20 @@ export const LanguageProvider = ({ children }) => {
     const search = location.search || ""
     const hash = location.hash || ""
 
-    // Skip language prefix logic for root path, admin, super admin, and country selector routes
+    // Skip language prefix logic for root path, admin, super admin, country
+    // selector and blog routes.
+    //
+    // Blogs are deliberately country- and language-neutral: one post, one URL.
+    // Letting this effect run on /blogs would rewrite it to /ae-en/blogs/... on
+    // the very first render, which is the prefix we are trying to get rid of.
     if (path === "/" ||
         path.startsWith("/admin") || 
         path.startsWith("/grabiansadmin") ||
         path.startsWith("/superadmin") ||
         path.startsWith("/grabiansuperadmin") ||
-        path.startsWith("/select-country")) {
+        path.startsWith("/select-country") ||
+        path === "/blogs" ||
+        path.startsWith("/blogs/")) {
       return
     }
 
@@ -167,12 +174,15 @@ export const LanguageProvider = ({ children }) => {
     const cleanPath = getPathWithoutLangPrefix(path)
     const normalizedPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`
 
-    // Exempt admin and superadmin routes from language prefixing
+    // Exempt admin, superadmin and blog routes from language prefixing.
+    // Blogs have one URL each, shared by every country and both languages.
     if (
       normalizedPath.startsWith('/admin') ||
       normalizedPath.startsWith('/grabiansadmin') ||
       normalizedPath.startsWith('/superadmin') ||
-      normalizedPath.startsWith('/grabiansuperadmin')
+      normalizedPath.startsWith('/grabiansuperadmin') ||
+      normalizedPath === '/blogs' ||
+      normalizedPath.startsWith('/blogs/')
     ) {
       return normalizedPath
     }

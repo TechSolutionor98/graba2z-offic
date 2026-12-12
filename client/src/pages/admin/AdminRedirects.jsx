@@ -319,7 +319,7 @@ const AdminRedirects = () => {
                   type="text"
                   value={form.redirectFrom}
                   onChange={(e) => setForm({ ...form, redirectFrom: e.target.value })}
-                  placeholder="/ae-en/blogs/an-old-post"
+                  placeholder="/blogs/an-old-post"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <p className="text-xs text-gray-500 mt-1">
@@ -333,7 +333,7 @@ const AdminRedirects = () => {
                   type="text"
                   value={form.redirectTo}
                   onChange={(e) => setForm({ ...form, redirectTo: e.target.value })}
-                  placeholder="/ae-en/blogs"
+                  placeholder="/blogs"
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
                 <p className="text-xs text-gray-500 mt-1">

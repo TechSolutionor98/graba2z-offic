@@ -1090,7 +1090,7 @@ const AdminBlogs = () => {
                               </button>
                               {blog.status === "published" && blog.slug && (
                                 <a
-                                  href={`/ae-en/blogs/${blog.slug}`}
+                                  href={`/blogs/${blog.slug}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="text-gray-500 hover:text-gray-800 p-1 inline-flex items-center justify-center"

@@ -115,6 +115,17 @@ function BlogRoute() {
   return slug ? <BlogPost /> : <BlogList />
 }
 
+// Blog posts are country- and language-neutral: /blogs/<slug>, no /ae-en in
+// front. Anything still pointing at the old prefixed URL -- an indexed page, a
+// shared link, a bookmark -- lands here and is sent to the clean one.
+function BlogRedirect() {
+  const params = useParams()
+  const location = useLocation()
+  const slug = String(params["*"] || "").replace(/^\/+|\/+$/g, "")
+  const target = slug ? `/blogs/${slug}` : "/blogs"
+  return <Navigate to={`${target}${location.search}${location.hash}`} replace />
+}
+
 function RootRedirect() {
   const hasCountry = typeof window !== "undefined" && localStorage.getItem("selected-country-code")
   const savedLang = typeof window !== "undefined" && localStorage.getItem("preferred-language")
@@ -241,6 +252,22 @@ function App() {
                     }
                   />
 
+                  {/* Blogs sit outside the country/language scheme on purpose:
+                      one post has one URL, shared by every country and both
+                      languages. Ranked above "/:countryLang/*" by the router
+                      because "blogs" is a literal segment. */}
+                  <Route
+                    path="/blogs/*"
+                    element={
+                      <>
+                        <RouteCanonical />
+                        <Layout />
+                      </>
+                    }
+                  >
+                    <Route path="*" element={<BlogRoute />} />
+                  </Route>
+
                   {/* Public Routes with Dynamic Country & Language Prefix (e.g. /sa-en, /sa-ar, /qa-en, /om-en, /kw-en, /bh-en, /eg-en, /ae-en) */}
                   <Route
                     path="/:countryLang/*"
@@ -278,7 +305,7 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs/*" element={<BlogRoute />} />
+                    <Route path="blogs/*" element={<BlogRedirect />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />
@@ -387,7 +414,7 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs/*" element={<BlogRoute />} />
+                    <Route path="blogs/*" element={<BlogRedirect />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />

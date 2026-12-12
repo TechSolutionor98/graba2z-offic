@@ -2,6 +2,18 @@
     "buildCommand": "npm run build",
     "outputDirectory": "dist",
     "framework": "vite",
+    "redirects": [
+        {
+            "source": "/:locale([a-z]{2}-(?:en|ar))/blogs",
+            "destination": "/blogs",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-(?:en|ar))/blogs/:path*",
+            "destination": "/blogs/:path*",
+            "permanent": true
+        }
+    ],
     "rewrites": [
         {
             "source": "/ae-en/robots.txt",
