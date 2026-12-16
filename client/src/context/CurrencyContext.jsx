@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useCallback } from "react"
 import axios from "axios"
 import config from "../config/config"
+import { resolveUrlLocale } from "../utils/localeRouting"
 
 const CurrencyContext = createContext(null)
 
@@ -90,6 +91,8 @@ const ALL_PRESETS_MAP = new Map([
 export const CurrencyProvider = ({ children }) => {
   const [countries, setCountries] = useState(DEFAULT_GCC_COUNTRIES)
   const [selectedCountryCode, setSelectedCountryCode] = useState(() => {
+    const urlLocale = resolveUrlLocale(window.location.pathname, window.location.search)
+    if (urlLocale && urlLocale.countryCode !== "AE") return urlLocale.countryCode
     return localStorage.getItem("selected-country-code") || "AE"
   })
   const [loading, setLoading] = useState(true)

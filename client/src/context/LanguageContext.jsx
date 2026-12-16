@@ -13,6 +13,7 @@ import {
 import { uiDictionary } from "../LanguageModel/uiDictionary"
 import { normalizeTranslationLookupKey, resolveGeneralPagePath } from "../constants/staticPagePaths"
 import { useCurrency } from "./CurrencyContext"
+import { REDIRECT_LOCALE_PARAM, resolveUrlLocale } from "../utils/localeRouting"
 
 // Supported languages
 export const LANGUAGES = {
@@ -42,6 +43,11 @@ const LanguageContext = createContext(null)
 export const LanguageProvider = ({ children }) => {
   const { changeCountry } = useCurrency()
   const [currentLanguage, setCurrentLanguage] = useState(() => {
+    const urlLocale = resolveUrlLocale(window.location.pathname, window.location.search)
+    if (urlLocale) {
+      return urlLocale.languageCode === "ar" ? LANGUAGES.AR : LANGUAGES.EN
+    }
+
     // Check localStorage first for persisted language preference
     const savedLang = localStorage.getItem("preferred-language")
     if (savedLang === "ar") {
@@ -63,6 +69,21 @@ export const LanguageProvider = ({ children }) => {
     const path = location.pathname
     const search = location.search || ""
     const hash = location.hash || ""
+
+    const urlLocale = resolveUrlLocale(path, search)
+    if (urlLocale?.isRedirected) {
+      if (urlLocale.countryCode !== "AE") changeCountry(urlLocale.countryCode)
+      setCurrentLanguage(urlLocale.languageCode === "ar" ? LANGUAGES.AR : LANGUAGES.EN)
+
+      const params = new URLSearchParams(search)
+      params.delete(REDIRECT_LOCALE_PARAM)
+      const remainingSearch = params.toString()
+      navigate(`${path}${remainingSearch ? `?${remainingSearch}` : ""}${hash}`, {
+        replace: true,
+        state: location.state,
+      })
+      return
+    }
 
     const generalPath = resolveGeneralPagePath(path)
     if (generalPath) {

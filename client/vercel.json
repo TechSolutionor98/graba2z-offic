@@ -5,27 +5,27 @@
     "redirects": [
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/:page(refund-return|cookies-policy|terms-conditions|privacy-policy|privacy-policy-arabic|disclaimer-policy|track-order|voucher-terms|delivery-terms|referral-program-terms|grabian-points-terms|about|contact)",
-            "destination": "/:page",
+            "destination": "/:page?__locale=:locale",
             "permanent": true
         },
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs",
-            "destination": "/blogs",
+            "destination": "/blogs?__locale=:locale",
             "permanent": true
         },
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs/:path*",
-            "destination": "/blogs/:path*",
+            "destination": "/blogs/:path*?__locale=:locale",
             "permanent": true
         },
         {
             "source": "/:locale((?!ae-en)[a-z]{2}-en)/:path*",
-            "destination": "/ae-en/:path*",
+            "destination": "/ae-en/:path*?__locale=:locale",
             "permanent": true
         },
         {
             "source": "/:locale((?!ae-ar)[a-z]{2}-ar)/:path*",
-            "destination": "/ae-ar/:path*",
+            "destination": "/ae-ar/:path*?__locale=:locale",
             "permanent": true
         }
     ],
