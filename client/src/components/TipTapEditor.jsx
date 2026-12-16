@@ -3,7 +3,7 @@
 import { useEditor, EditorContent } from "@tiptap/react"
 import StarterKit from "@tiptap/starter-kit"
 import Image from "@tiptap/extension-image"
-import Link from "@tiptap/extension-link"
+import Link, { isAllowedUri } from "@tiptap/extension-link"
 import TextAlign from "@tiptap/extension-text-align"
 import Underline from "@tiptap/extension-underline"
 import BulletList from "@tiptap/extension-bullet-list"
@@ -15,7 +15,7 @@ import Table from "@tiptap/extension-table"
 import TableRow from "@tiptap/extension-table-row"
 import TableHeader from "@tiptap/extension-table-header"
 import TableCell from "@tiptap/extension-table-cell"
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, useId } from "react"
 import {
   Bold,
   Italic,
@@ -27,6 +27,7 @@ import {
   AlignRight,
   ImageIcon,
   LinkIcon,
+  Unlink,
   ChevronDown,
   Video as VideoIcon,
   Table as TableIcon,
@@ -188,6 +189,10 @@ const TipTapEditor = ({
   const [showLinkDialog, setShowLinkDialog] = useState(false)
   const [linkUrl, setLinkUrl] = useState("")
   const [linkText, setLinkText] = useState("")
+  const [linkError, setLinkError] = useState("")
+  const linkSelectionRef = useRef(null)
+  const headingSelectionRef = useRef(null)
+  const linkDialogId = useId()
   const [imageAlt, setImageAlt] = useState("")
   const [showAltDialog, setShowAltDialog] = useState(false)
   const [altDraft, setAltDraft] = useState("")
@@ -324,17 +329,76 @@ const TipTapEditor = ({
     closeYoutubeDialog()
   }
 
-  const insertLink = () => {
-    if (linkUrl) {
-      if (linkText) {
-        editor.chain().focus().insertContent(`<a href="${linkUrl}">${linkText}</a>`).run()
-      } else {
-        editor.chain().focus().setLink({ href: linkUrl }).run()
-      }
-      setShowLinkDialog(false)
-      setLinkUrl("")
-      setLinkText("")
+  const openLinkDialog = () => {
+    const attributes = editor.getAttributes("link")
+    const isEditing = editor.isActive("link")
+
+    // Editing any part of a link applies to its full text, including formatted words.
+    if (isEditing) editor.commands.extendMarkRange("link", attributes)
+    const { from, to } = editor.state.selection
+    const text = editor.state.doc.textBetween(from, to, " ")
+    linkSelectionRef.current = { from, to, text, attributes, isEditing }
+    setLinkUrl(isEditing ? attributes.href || "" : "")
+    setLinkText(text)
+    setLinkError("")
+    setShowLinkDialog(true)
+  }
+
+  const closeLinkDialog = () => {
+    const selection = linkSelectionRef.current
+    if (selection) editor.chain().setTextSelection(selection).focus().run()
+    setShowLinkDialog(false)
+    setLinkUrl("")
+    setLinkText("")
+    setLinkError("")
+    linkSelectionRef.current = null
+  }
+
+  const removeLink = () => {
+    const chain = editor.chain()
+    if (showLinkDialog && linkSelectionRef.current) {
+      chain.setTextSelection(linkSelectionRef.current)
     }
+    chain.focus().extendMarkRange("link").unsetLink().run()
+    if (showLinkDialog) closeLinkDialog()
+  }
+
+  const insertLink = () => {
+    const href = linkUrl.trim()
+    const selection = linkSelectionRef.current
+    if (!href || !selection) {
+      setLinkError("Enter a URL or an internal path such as /track-order.")
+      return
+    }
+    if (!isAllowedUri(href)) {
+      setLinkError("Enter a valid URL or internal page path.")
+      return
+    }
+
+    const chain = editor.chain().setTextSelection(selection).focus()
+    const text = linkText || selection.text || href
+    const attributes = { ...selection.attributes, href }
+    // Updating only the address keeps the existing bold, italic and other formatting.
+    const applied = text === selection.text && selection.from !== selection.to
+      ? chain.setLink(attributes).run()
+      : chain.setLink(attributes).insertContent({
+          type: "text",
+          text,
+          marks: [
+            ...(editor.state.doc.resolve(selection.from).nodeAfter?.marks || [])
+              .filter((mark) => mark.type.name !== "link")
+              .map((mark) => mark.toJSON()),
+            { type: "link", attrs: attributes },
+          ],
+        }).run()
+
+    if (!applied) {
+      setLinkError("Enter a valid URL or internal page path.")
+      return
+    }
+    // Inserting text changes the selection positions. Keep the resulting cursor.
+    linkSelectionRef.current = null
+    closeLinkDialog()
   }
 
   const headingLevels = [
@@ -343,33 +407,52 @@ const TipTapEditor = ({
     { label: "Heading 2", level: 2 },
     { label: "Heading 3", level: 3 },
     { label: "Heading 4", level: 4 },
+    { label: "Heading 5", level: 5 },
+    { label: "Heading 6", level: 6 },
   ]
 
+  const rememberHeadingSelection = () => {
+    const { from, to } = editor.state.selection
+    headingSelectionRef.current = { from, to }
+  }
+
   const setHeading = (level) => {
+    const chain = editor.chain()
+    if (headingSelectionRef.current) chain.setTextSelection(headingSelectionRef.current)
+    chain.focus()
     if (level === 0) {
-      editor.chain().focus().setParagraph().run()
+      chain.setParagraph().run()
     } else {
-      editor.chain().focus().toggleHeading({ level }).run()
+      chain.setHeading({ level }).run()
     }
+    headingSelectionRef.current = null
   }
 
   const getCurrentHeading = () => {
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 1; i <= 6; i++) {
       if (editor.isActive("heading", { level: i })) {
         return headingLevels.find((h) => h.level === i)?.label || "Normal Text"
       }
     }
-    return "Normal Text"
+    return !editor.state.selection.empty && !editor.isActive("paragraph") ? "Mixed" : "Normal Text"
   }
 
   return (
     <div className="border border-gray-300 rounded-lg overflow-hidden bg-white">
       {/* Toolbar */}
-      <div className="bg-gray-50 border-b border-gray-300 p-3 flex flex-wrap items-center gap-2">
+      <div
+        className="bg-gray-50 border-b border-gray-300 p-3 flex flex-wrap items-center gap-2"
+        onMouseDown={(event) => {
+          if (event.target.closest("button")) event.preventDefault()
+        }}
+      >
         {/* Heading Dropdown */}
         <div className="relative">
           <select
+            aria-label="Text style"
             value={getCurrentHeading()}
+            onPointerDown={rememberHeadingSelection}
+            onFocus={rememberHeadingSelection}
             onChange={(e) => {
               const selectedHeading = headingLevels.find((h) => h.label === e.target.value)
               if (selectedHeading) {
@@ -378,6 +461,7 @@ const TipTapEditor = ({
             }}
             className="appearance-none bg-white border border-gray-300 rounded px-3 py-1.5 pr-8 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
+            {getCurrentHeading() === "Mixed" && <option value="Mixed" disabled>Mixed</option>}
             {headingLevels.map((heading) => (
               <option key={heading.level} value={heading.label}>
                 {heading.label}
@@ -521,9 +605,13 @@ const TipTapEditor = ({
 
         <button
           type="button"
-          onClick={() => setShowLinkDialog(true)}
-          className="p-2 rounded hover:bg-gray-200 transition-colors text-gray-700"
-          title="Insert Link"
+          onClick={openLinkDialog}
+          className={`p-2 rounded hover:bg-gray-200 transition-colors ${
+            editor.isActive("link") ? "bg-gray-200 text-blue-600" : "text-gray-700"
+          }`}
+          title={editor.isActive("link") ? "Edit Link" : "Insert Link"}
+          aria-label={editor.isActive("link") ? "Edit Link" : "Insert Link"}
+          aria-pressed={editor.isActive("link")}
         >
           <LinkIcon size={16} />
         </button>
@@ -599,6 +687,28 @@ const TipTapEditor = ({
           <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}
             className="ml-auto flex items-center gap-1 px-2 py-1 rounded bg-white border border-red-200 text-red-600 hover:bg-red-50 font-medium">
             <Trash2 size={13} /> Delete Table
+          </button>
+        </div>
+      )}
+
+      {editor.isActive("link") && (
+        <div
+          className="flex flex-wrap items-center gap-2 border-b border-gray-300 bg-blue-50 px-3 py-2 text-sm"
+          onMouseDown={(event) => {
+            if (event.target.closest("button")) event.preventDefault()
+          }}
+        >
+          <LinkIcon size={14} className="shrink-0 text-blue-600" />
+          <span className="min-w-0 flex-1 break-all text-blue-800">
+            {editor.getAttributes("link").href}
+          </span>
+          <button type="button" onClick={openLinkDialog}
+            className="rounded border border-blue-200 bg-white px-2 py-1 font-medium text-blue-700 hover:bg-blue-100">
+            Edit Link
+          </button>
+          <button type="button" onClick={removeLink}
+            className="flex items-center gap-1 rounded border border-gray-300 bg-white px-2 py-1 font-medium text-gray-700 hover:bg-gray-100">
+            <Unlink size={14} /> Remove Link
           </button>
         </div>
       )}
@@ -739,13 +849,30 @@ const TipTapEditor = ({
 
       {/* Link Dialog */}
       {showLinkDialog && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-lg font-semibold mb-4">Insert Link</h3>
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault()
+              event.stopPropagation()
+              closeLinkDialog()
+            } else if (event.key === "Enter" && event.target.tagName === "INPUT") {
+              event.preventDefault()
+              event.stopPropagation()
+              insertLink()
+            }
+          }}
+        >
+          <div role="dialog" aria-modal="true" aria-labelledby={`${linkDialogId}-title`}
+            className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 id={`${linkDialogId}-title`} className="text-lg font-semibold mb-4">
+              {linkSelectionRef.current?.isEditing ? "Edit Link" : "Insert Link"}
+            </h3>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Link Text (Optional)</label>
+                <label htmlFor={`${linkDialogId}-text`} className="block text-sm font-medium text-gray-700 mb-1">Link Text (Optional)</label>
                 <input
+                  id={`${linkDialogId}-text`}
                   type="text"
                   value={linkText}
                   onChange={(e) => setLinkText(e.target.value)}
@@ -754,24 +881,34 @@ const TipTapEditor = ({
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">URL</label>
+                <label htmlFor={`${linkDialogId}-url`} className="block text-sm font-medium text-gray-700 mb-1">URL</label>
                 <input
-                  type="url"
+                  id={`${linkDialogId}-url`}
+                  type="text"
+                  autoFocus
                   value={linkUrl}
-                  onChange={(e) => setLinkUrl(e.target.value)}
+                  onChange={(e) => {
+                    setLinkUrl(e.target.value)
+                    setLinkError("")
+                  }}
+                  aria-invalid={Boolean(linkError)}
+                  aria-describedby={linkError ? `${linkDialogId}-error` : undefined}
                   className="w-full px-3 py-2 border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="https://example.com"
+                  placeholder="https://example.com or /track-order"
                 />
               </div>
             </div>
+            {linkError && <p id={`${linkDialogId}-error`} role="alert" className="mt-2 text-sm text-red-600">{linkError}</p>}
             <div className="flex justify-end gap-2 mt-6">
+              {linkSelectionRef.current?.isEditing && (
+                <button type="button" onClick={removeLink}
+                  className="mr-auto px-3 py-2 text-red-600 rounded hover:bg-red-50">
+                  Remove Link
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => {
-                  setShowLinkDialog(false)
-                  setLinkUrl("")
-                  setLinkText("")
-                }}
+                onClick={closeLinkDialog}
                 className="px-4 py-2 border border-gray-300 rounded hover:bg-gray-50"
               >
                 Cancel
@@ -781,7 +918,7 @@ const TipTapEditor = ({
                 onClick={insertLink}
                 className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
               >
-                Insert Link
+                {linkSelectionRef.current?.isEditing ? "Save Link" : "Insert Link"}
               </button>
             </div>
           </div>
