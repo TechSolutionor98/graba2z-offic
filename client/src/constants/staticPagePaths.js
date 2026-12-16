@@ -10,6 +10,16 @@ export const STATIC_PAGE_PATHS = [
   { pageKey: "delivery-terms", routePath: "/delivery-terms" },
 ]
 
+// These pages share a URL across countries and languages.
+export const GENERAL_PAGE_PATHS = [
+  ...STATIC_PAGE_PATHS.map((page) => page.routePath),
+  "/contact",
+  "/referral-program-terms",
+  "/grabian-points-terms",
+  "/privacy-policy-arabic",
+]
+
+const GENERAL_PATH_LOOKUP = new Set(GENERAL_PAGE_PATHS)
 const PATH_LOOKUP = new Map(STATIC_PAGE_PATHS.map((page) => [page.routePath, page]))
 
 export const normalizeStaticPagePath = (inputPath) => {
@@ -24,7 +34,7 @@ export const normalizeStaticPagePath = (inputPath) => {
     rawPath = `/${rawPath}`
   }
 
-  rawPath = rawPath.replace(/^\/ae-(?:en|ar)(?=\/|$)/i, "")
+  rawPath = rawPath.replace(/^\/[a-z]{2}-(?:en|ar)(?=\/|$)/i, "")
 
   if (!rawPath) return "/"
   if (rawPath !== "/" && rawPath.endsWith("/")) {
@@ -37,6 +47,11 @@ export const normalizeStaticPagePath = (inputPath) => {
 export const resolveStaticPageByPath = (inputPath) => {
   const normalizedPath = normalizeStaticPagePath(inputPath)
   return PATH_LOOKUP.get(normalizedPath) || null
+}
+
+export const resolveGeneralPagePath = (inputPath) => {
+  const normalizedPath = normalizeStaticPagePath(inputPath)
+  return GENERAL_PATH_LOOKUP.has(normalizedPath) ? normalizedPath : null
 }
 
 export const normalizeTranslationLookupKey = (value) =>

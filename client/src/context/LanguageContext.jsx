@@ -11,7 +11,8 @@ import {
   populateTranslationCache
 } from "../LanguageModel/translationService"
 import { uiDictionary } from "../LanguageModel/uiDictionary"
-import { normalizeTranslationLookupKey } from "../constants/staticPagePaths"
+import { normalizeTranslationLookupKey, resolveGeneralPagePath } from "../constants/staticPagePaths"
+import { useCurrency } from "./CurrencyContext"
 
 // Supported languages
 export const LANGUAGES = {
@@ -39,6 +40,7 @@ const LanguageContext = createContext(null)
 
 // Language provider component
 export const LanguageProvider = ({ children }) => {
+  const { changeCountry } = useCurrency()
   const [currentLanguage, setCurrentLanguage] = useState(() => {
     // Check localStorage first for persisted language preference
     const savedLang = localStorage.getItem("preferred-language")
@@ -62,6 +64,20 @@ export const LanguageProvider = ({ children }) => {
     const search = location.search || ""
     const hash = location.hash || ""
 
+    const generalPath = resolveGeneralPagePath(path)
+    if (generalPath) {
+      const match = path.replace(/\/+/g, "/").match(/^\/([a-z]{2})-(en|ar)(?=\/|$)/i)
+      if (match) {
+        const countryCode = match[1].toUpperCase()
+        if (countryCode !== "AE") changeCountry(countryCode)
+        setCurrentLanguage(match[2].toLowerCase() === "ar" ? LANGUAGES.AR : LANGUAGES.EN)
+      }
+      if (path !== generalPath) {
+        navigate(`${generalPath}${search}${hash}`, { replace: true, state: location.state })
+      }
+      return
+    }
+
     // Skip language prefix logic for root path, admin, super admin, country
     // selector and blog routes.
     //
@@ -82,9 +98,13 @@ export const LanguageProvider = ({ children }) => {
     // Older links can still carry a country prefix. Keep their language and page.
     const match = path.match(/^\/[a-z]{2}-(en|ar)(?=\/|$)/i)
     if (match) {
+      const countryCode = path.slice(1, 3).toUpperCase()
       const language = match[1].toLowerCase() === "ar" ? LANGUAGES.AR : LANGUAGES.EN
       const prefix = "/" + language.urlPrefix
       if (match[0] !== prefix) {
+        // Country-specific legacy links are normalized to the AE URL, while
+        // the selected country remains the one encoded in the incoming URL.
+        if (countryCode !== "AE") changeCountry(countryCode)
         navigate(prefix + path.slice(match[0].length) + search + hash, { replace: true, state: location.state })
       }
       setCurrentLanguage(language)
@@ -97,7 +117,7 @@ export const LanguageProvider = ({ children }) => {
       // "where did you come from" hint that the login page relies on.
       navigate(`${targetPath}${search}${hash}`, { replace: true, state: location.state })
     }
-  }, [location.pathname, location.search, location.hash, location.state, navigate])
+  }, [location.pathname, location.search, location.hash, location.state, navigate, changeCountry])
 
   // Apply direction and lang attributes whenever language changes
   useEffect(() => {
@@ -151,6 +171,12 @@ export const LanguageProvider = ({ children }) => {
 
   // Get the full path with language prefix
   const getLocalizedPath = useCallback((path, lang = currentLanguage) => {
+    const generalPath = resolveGeneralPagePath(path)
+    if (generalPath) {
+      const suffixIndex = path.search(/[?#]/)
+      return generalPath + (suffixIndex === -1 ? "" : path.slice(suffixIndex))
+    }
+
     const cleanPath = getPathWithoutLangPrefix(path)
     const normalizedPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`
 

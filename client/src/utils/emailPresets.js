@@ -37,7 +37,7 @@ const footer = () =>
     company: "GrabAtoZ",
     address: ADDRESS.replace("GrabAtoZ, ", ""),
     links: [
-      { id: "help", text: "Help", href: `${SITE}/ae-en/disclaimer-policy` },
+      { id: "help", text: "Help", href: `${SITE}/disclaimer-policy` },
       { id: "support", text: "Support", href: `${SITE}/contact` },
       { id: "privacy", text: "Privacy statement", href: `${SITE}/privacy-policy` },
     ],

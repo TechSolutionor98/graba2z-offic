@@ -4,6 +4,11 @@
     "framework": "vite",
     "redirects": [
         {
+            "source": "/:locale([a-z]{2}-(?:en|ar))/:page(refund-return|cookies-policy|terms-conditions|privacy-policy|privacy-policy-arabic|disclaimer-policy|track-order|voucher-terms|delivery-terms|referral-program-terms|grabian-points-terms|about|contact)",
+            "destination": "/:page",
+            "permanent": true
+        },
+        {
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs",
             "destination": "/blogs",
             "permanent": true

@@ -268,6 +268,30 @@ function App() {
                     <Route path="*" element={<BlogRoute />} />
                   </Route>
 
+                  {/* General pages use the same URL for every country and language. */}
+                  <Route
+                    element={
+                      <>
+                        <RouteCanonical />
+                        <Layout />
+                      </>
+                    }
+                  >
+                    <Route path="/refund-return" element={<RefundAndReturn />} />
+                    <Route path="/cookies-policy" element={<CookiesAndPolicy />} />
+                    <Route path="/terms-conditions" element={<TermAndCondition />} />
+                    <Route path="/privacy-policy" element={<PrivacyAndPolicy />} />
+                    <Route path="/privacy-policy-arabic" element={<ArabicContent />} />
+                    <Route path="/disclaimer-policy" element={<DisclaimerPolicy />} />
+                    <Route path="/track-order" element={<TrackOrder />} />
+                    <Route path="/voucher-terms" element={<VoucherTerms />} />
+                    <Route path="/delivery-terms" element={<DeliveryTerms />} />
+                    <Route path="/referral-program-terms" element={<ReferralProgramTerms />} />
+                    <Route path="/grabian-points-terms" element={<GrabianPointsTerms />} />
+                    <Route path="/about" element={<About />} />
+                    <Route path="/contact" element={<ContactUs />} />
+                  </Route>
+
                   {/* Storefront language routes, including incoming legacy country links. */}
                   <Route
                     path="/:countryLang/*"

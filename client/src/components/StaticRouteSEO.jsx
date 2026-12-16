@@ -4,6 +4,7 @@ import axios from "axios"
 import { useCurrency } from "../context/CurrencyContext"
 import SEO from "./SEO"
 import config from "../config/config"
+import { resolveGeneralPagePath } from "../constants/staticPagePaths"
 
 const DYNAMIC_PATH_PATTERNS = [/^\/product\//i, /^\/offers\//i, /^\/gaming-zone\//i, /^\/blogs\/.+/i, /^\/shop(\/|$)/i, /^\/product-category(\/|$)/i]
 
@@ -70,7 +71,7 @@ export default function StaticRouteSEO() {
       title={seoData.title || undefined}
       description={seoData.description || undefined}
       keywords={seoData.keywords || undefined}
-      canonicalPath={seoData.canonicalUrl || normalizedPath}
+      canonicalPath={resolveGeneralPagePath(location.pathname) || seoData.canonicalUrl || normalizedPath}
       robots={seoData.robots || undefined}
       ogTitle={seoData.ogTitle || undefined}
       ogDescription={seoData.ogDescription || undefined}
