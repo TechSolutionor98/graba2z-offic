@@ -115,32 +115,20 @@ const flagMarkup = (country) => {
 }
 
 const cardMarkup = (country) => {
-  const slug = country.code.toLowerCase()
   const nameAr = country.nameAr
     ? `\n                <p class="name-ar" dir="rtl" lang="ar">${escapeHtml(country.nameAr)}</p>`
     : ""
   // The whole card is one link. English is the default language; Arabic is a
-  // switch in the store header, so the store URL is always /<country>-en.
+  // switch in the store header, so the store URL is always /ae-en.
   // The link's own text (country name + "Shop now") is its accessible name, and
   // the name is not a heading: the page has one h1, then the footer's h2s.
-  return `            <a class="card" href="/${slug}-en" data-country="${country.code}">
+  return `            <a class="card" href="/ae-en" data-country="${country.code}">
               <div class="flag">${flagMarkup(country)}</div>
               <div>
                 <span class="name">${escapeHtml(country.name)}</span>${nameAr}
               </div>
               <span class="go">Shop now</span>
             </a>`
-}
-
-const hreflangMarkup = (countries) => {
-  const lines = []
-  for (const country of countries) {
-    const slug = country.code.toLowerCase()
-    lines.push(`    <link rel="alternate" hreflang="en-${country.code}" href="${SITE_ORIGIN}/${slug}-en" />`)
-    lines.push(`    <link rel="alternate" hreflang="ar-${country.code}" href="${SITE_ORIGIN}/${slug}-ar" />`)
-  }
-  lines.push(`    <link rel="alternate" hreflang="x-default" href="${SITE_ORIGIN}/" />`)
-  return lines.join("\n")
 }
 
 const schemaMarkup = (seo) => {
@@ -164,7 +152,7 @@ const build = async () => {
     KEYWORDS: escapeHtml(seo.keywords),
     ROBOTS: escapeHtml(seo.robots || "index, follow"),
     CANONICAL: escapeHtml(seo.canonicalUrl || `${SITE_ORIGIN}/`),
-    HREFLANG_LINKS: hreflangMarkup(countries),
+    SITE_ORIGIN,
     SCHEMA: schemaMarkup(seo),
     CARDS: countries.map(cardMarkup).join("\n"),
     YEAR: String(new Date().getFullYear()),

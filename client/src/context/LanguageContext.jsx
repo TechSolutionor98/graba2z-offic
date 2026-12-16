@@ -56,7 +56,7 @@ export const LanguageProvider = ({ children }) => {
   const location = useLocation()
   const navigate = useNavigate()
 
-  // Detect language & country from URL on initial load and route changes
+  // Detect the language from the URL on initial load and route changes
   useEffect(() => {
     const path = location.pathname
     const search = location.search || ""
@@ -79,39 +79,19 @@ export const LanguageProvider = ({ children }) => {
       return
     }
 
-    // Match any country-language prefix e.g. /sa-en, /sa-ar, /qa-en, /om-ar, /ae-en, /kw-en, /eg-ar
-    const match = path.match(/^\/([a-z]{2})-(en|ar)(\/|$)/i)
+    // Older links can still carry a country prefix. Keep their language and page.
+    const match = path.match(/^\/[a-z]{2}-(en|ar)(?=\/|$)/i)
     if (match) {
-      const countryCode = match[1].toUpperCase()
-      const langCode = match[2].toLowerCase()
-
-      // Sync selected country in localStorage and dispatch event for CurrencyContext
-      const currentStoredCountry = localStorage.getItem("selected-country-code")
-      if (currentStoredCountry !== countryCode) {
-        localStorage.setItem("selected-country-code", countryCode)
-        if (typeof window !== "undefined") {
-          window.dispatchEvent(new CustomEvent("country-changed", { detail: countryCode }))
-        }
+      const language = match[1].toLowerCase() === "ar" ? LANGUAGES.AR : LANGUAGES.EN
+      const prefix = "/" + language.urlPrefix
+      if (match[0] !== prefix) {
+        navigate(prefix + path.slice(match[0].length) + search + hash, { replace: true, state: location.state })
       }
-
-      if (langCode === "ar") {
-        setCurrentLanguage(LANGUAGES.AR)
-        localStorage.setItem("preferred-language", "ar")
-        document.documentElement.setAttribute("dir", "rtl")
-        document.documentElement.setAttribute("lang", "ar")
-        document.body.setAttribute("dir", "rtl")
-      } else {
-        setCurrentLanguage(LANGUAGES.EN)
-        localStorage.setItem("preferred-language", "en")
-        document.documentElement.setAttribute("dir", "ltr")
-        document.documentElement.setAttribute("lang", "en")
-        document.body.setAttribute("dir", "ltr")
-      }
+      setCurrentLanguage(language)
     } else {
       // For paths without language prefix, redirect based on saved preference or default to English
       const savedLang = localStorage.getItem("preferred-language")
-      const selectedCountry = (localStorage.getItem("selected-country-code") || "AE").toLowerCase()
-      const langPrefix = savedLang === "ar" ? `${selectedCountry}-ar` : `${selectedCountry}-en`
+      const langPrefix = savedLang === "ar" ? LANGUAGES.AR.urlPrefix : LANGUAGES.EN.urlPrefix
       const targetPath = `/${langPrefix}${path === "/" ? "" : path}`
       // Carry router state across the rewrite. Dropping it here used to lose the
       // "where did you come from" hint that the login page relies on.
@@ -187,8 +167,7 @@ export const LanguageProvider = ({ children }) => {
       return normalizedPath
     }
 
-    const selectedCountry = (localStorage.getItem("selected-country-code") || "AE").toLowerCase()
-    const prefix = `/${selectedCountry}-${lang.code}`
+    const prefix = "/" + lang.urlPrefix
 
     if (cleanPath === "/" || cleanPath === "") {
       return prefix

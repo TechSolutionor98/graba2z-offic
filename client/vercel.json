@@ -12,6 +12,16 @@
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs/:path*",
             "destination": "/blogs/:path*",
             "permanent": true
+        },
+        {
+            "source": "/:locale((?!ae-en)[a-z]{2}-en)/:path*",
+            "destination": "/ae-en/:path*",
+            "permanent": true
+        },
+        {
+            "source": "/:locale((?!ae-ar)[a-z]{2}-ar)/:path*",
+            "destination": "/ae-ar/:path*",
+            "permanent": true
         }
     ],
     "rewrites": [

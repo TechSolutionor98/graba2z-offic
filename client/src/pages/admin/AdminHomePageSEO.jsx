@@ -237,8 +237,7 @@ const AdminHomePageSEO = () => {
           {countryCode && (
             <p className="mt-3 text-xs text-slate-500">
               Leave a field empty to inherit it from the default record. Anything you fill in here
-              is used only on <span className="font-semibold">/{countryCode.toLowerCase()}-en</span> and{" "}
-              <span className="font-semibold">/{countryCode.toLowerCase()}-ar</span>.
+              applies when shoppers select {countryCode} on the English or Arabic home page.
             </p>
           )}
         </div>

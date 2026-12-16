@@ -106,13 +106,9 @@ export const ReferralProvider = ({ children }) => {
 
     try {
       setLoadingSummary(true)
-      // The link is built server-side, so the storefront has to say which one it is
-      // building for -- otherwise a shopper in Saudi shares a UAE link and their friend
-      // lands in the wrong store.
       const { data } = await axios.get(`${config.API_URL}/api/referrals/me`, {
         headers: { Authorization: `Bearer ${token}` },
         params: {
-          country: (localStorage.getItem("selected-country-code") || "AE").toLowerCase(),
           lang: localStorage.getItem("preferred-language") === "ar" ? "ar" : "en",
         },
       })

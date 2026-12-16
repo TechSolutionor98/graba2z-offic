@@ -11,7 +11,9 @@
     <meta name="google-site-verification" content="7L9SSyoDKttO_Mq86f7kYHZoCKnZ76rBW5tZZYyxg1Y" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <link rel="canonical" href="{{CANONICAL}}" />
-{{HREFLANG_LINKS}}
+    <link rel="alternate" hreflang="en" href="{{SITE_ORIGIN}}/ae-en" />
+    <link rel="alternate" hreflang="ar" href="{{SITE_ORIGIN}}/ae-ar" />
+    <link rel="alternate" hreflang="x-default" href="{{SITE_ORIGIN}}/" />
 
     <!-- The link preview: the card WhatsApp, Facebook, LinkedIn, X and iMessage
          draw when somebody pastes grabatoz.ae into a chat.
@@ -237,7 +239,7 @@
             window.localStorage.setItem("selected-country-code", link.getAttribute("data-country"))
             window.localStorage.setItem("preferred-language", "en")
           } catch (e) {
-            /* Private mode or storage blocked: the URL still carries the choice. */
+            /* Private mode or storage blocked: the storefront opens with its default country. */
           }
         })
 

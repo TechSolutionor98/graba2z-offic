@@ -3,14 +3,13 @@
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useCurrency } from "../context/CurrencyContext"
-import { useLanguage } from "../context/LanguageContext"
+import { LANGUAGES } from "../context/LanguageContext"
 import StaticRouteSEO from "../components/StaticRouteSEO"
 import Footer from "../components/Footer"
 
 export default function CountrySelector() {
   const navigate = useNavigate()
   const { countries, changeCountry, loading } = useCurrency()
-  const { switchLanguage } = useLanguage()
   const [hoveredCode, setHoveredCode] = useState(null)
 
   const handleSelectCountry = (e, countryCode, langCode) => {
@@ -18,15 +17,9 @@ export default function CountrySelector() {
       e.preventDefault()
       e.stopPropagation()
     }
-    const codeLower = String(countryCode).toLowerCase()
-    const targetSlug = `/${codeLower}-${langCode}`
     changeCountry(countryCode)
-    switchLanguage(langCode)
-    if (typeof window !== "undefined") {
-      window.location.assign(targetSlug)
-    } else {
-      navigate(targetSlug)
-    }
+    const language = langCode === "ar" ? LANGUAGES.AR : LANGUAGES.EN
+    navigate("/" + language.urlPrefix)
   }
 
   return (

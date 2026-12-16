@@ -837,7 +837,7 @@ const AdminThemeSettings = () => {
                                 Leave out the country and language part of the URL &mdash;{" "}
                                 <code className="bg-gray-100 px-1 rounded">/shop</code> covers{" "}
                                 <code className="bg-gray-100 px-1 rounded">/ae-en/shop</code> and{" "}
-                                <code className="bg-gray-100 px-1 rounded">/sa-ar/shop</code> alike.
+                                <code className="bg-gray-100 px-1 rounded">/ae-ar/shop</code> alike.
                                 Use <code className="bg-gray-100 px-1 rounded">*</code> for one part
                                 of the path and <code className="bg-gray-100 px-1 rounded">**</code>{" "}
                                 for the rest of it. Separate several patterns with commas.

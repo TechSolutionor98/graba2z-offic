@@ -1,14 +1,12 @@
 import { useEffect, useMemo, useState } from "react"
 import { useLocation } from "react-router-dom"
 import axios from "axios"
+import { useCurrency } from "../context/CurrencyContext"
 import SEO from "./SEO"
 import config from "../config/config"
 
 const DYNAMIC_PATH_PATTERNS = [/^\/product\//i, /^\/offers\//i, /^\/gaming-zone\//i, /^\/blogs\/.+/i, /^\/shop(\/|$)/i, /^\/product-category(\/|$)/i]
 
-// Storefront URLs are prefixed "<country>-<lang>", e.g. /ae-en, /sa-ar. Every country
-// uses the same page definitions, so the prefix is stripped before the lookup and the
-// country is sent separately to pick that country's SEO.
 const COUNTRY_LANG_PREFIX = /^\/([a-z]{2})-(en|ar)(?=\/|$)/i
 
 const normalizePath = (pathname = "") => {
@@ -18,17 +16,6 @@ const normalizePath = (pathname = "") => {
   return noTrailing || "/"
 }
 
-const countryFromPath = (pathname = "") => {
-  const withSlash = String(pathname || "").startsWith("/") ? String(pathname || "") : `/${pathname || ""}`
-  const match = withSlash.match(COUNTRY_LANG_PREFIX)
-  if (match) return match[1].toUpperCase()
-  try {
-    return localStorage.getItem("selected-country-code") || ""
-  } catch {
-    return ""
-  }
-}
-
 const isDynamicPath = (path) => DYNAMIC_PATH_PATTERNS.some((pattern) => pattern.test(path))
 
 export default function StaticRouteSEO() {
@@ -36,7 +23,8 @@ export default function StaticRouteSEO() {
   const [seoData, setSeoData] = useState(null)
 
   const normalizedPath = useMemo(() => normalizePath(location.pathname), [location.pathname])
-  const countryCode = useMemo(() => countryFromPath(location.pathname), [location.pathname])
+  const { currentCountry } = useCurrency()
+  const countryCode = currentCountry?.code
 
   useEffect(() => {
     let mounted = true

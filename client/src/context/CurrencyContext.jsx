@@ -122,26 +122,6 @@ export const CurrencyProvider = ({ children }) => {
     fetchCountries()
   }, [fetchCountries])
 
-  useEffect(() => {
-    const handleCountryChanged = (e) => {
-      if (e.detail) {
-        setSelectedCountryCode(String(e.detail).toUpperCase())
-      }
-    }
-    window.addEventListener("country-changed", handleCountryChanged)
-
-    // LanguageProvider sits below this provider and reads the country out of the
-    // URL in an effect of its own. Child effects run before parent ones, so on a
-    // first load its "country-changed" event has already fired by the time the
-    // listener above exists, and a visitor landing on /sa-en/... was left with
-    // the previous country in the switcher. Storage already holds the value the
-    // URL asked for, so read it once here.
-    const stored = localStorage.getItem("selected-country-code")
-    if (stored) setSelectedCountryCode(stored.toUpperCase())
-
-    return () => window.removeEventListener("country-changed", handleCountryChanged)
-  }, [])
-
   // Current active country object
   const currentCountry =
     countries.find((c) => c.code.toUpperCase() === selectedCountryCode.toUpperCase()) ||

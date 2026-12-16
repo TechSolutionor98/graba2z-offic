@@ -1,7 +1,6 @@
 "use client"
 
 import { useState, useRef, useCallback } from "react"
-import { useNavigate, useLocation } from "react-router-dom"
 import { useLanguage } from "../context/LanguageContext"
 import { useCurrency } from "../context/CurrencyContext"
 import { ChevronDown, Globe, MapPin } from "lucide-react"
@@ -12,9 +11,7 @@ import { useDismissable } from "../hooks/useDismissable"
  * can be changed on its own.
  */
 const CountrySwitcher = ({ className = "" }) => {
-  const navigate = useNavigate()
-  const location = useLocation()
-  const { currentLanguage, isArabic, getPathWithoutLangPrefix } = useLanguage()
+  const { isArabic } = useLanguage()
   const { countries, currentCountry, changeCountry } = useCurrency()
   const [isOpen, setIsOpen] = useState(false)
   const dropdownRef = useRef(null)
@@ -23,19 +20,8 @@ const CountrySwitcher = ({ className = "" }) => {
   useDismissable(dropdownRef, isOpen, close)
 
   const handleCountryChange = (countryCode) => {
-    if (countryCode === currentCountry?.code) {
-      close()
-      return
-    }
-
     changeCountry(countryCode)
     close()
-
-    // Swap the country half of the URL slug, keeping the current language.
-    const cleanPath = getPathWithoutLangPrefix(location.pathname)
-    const targetSlug = `/${countryCode.toLowerCase()}-${currentLanguage.code.toLowerCase()}`
-    const newPath = `${targetSlug}${cleanPath === "/" ? "" : cleanPath}`
-    navigate(`${newPath}${location.search || ""}${location.hash || ""}`, { replace: true })
   }
 
   return (

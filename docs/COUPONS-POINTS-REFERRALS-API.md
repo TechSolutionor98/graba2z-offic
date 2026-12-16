@@ -804,13 +804,12 @@ absent from the body. The welcome reward is minted during signup.
 Backs the "invite a friend" screen.
 
 ```http
-GET /api/referrals/me?country=ae&lang=en
+GET /api/referrals/me?lang=en
 Authorization: Bearer <token>
 ```
 
 | Query | Default | Notes |
 |---|---|---|
-| `country` | `ae` | must be exactly two letters or it falls back to `ae` |
 | `lang` | `en` | only `ar` differs; anything else becomes `en` |
 
 ### Response `200`

@@ -268,7 +268,7 @@ function App() {
                     <Route path="*" element={<BlogRoute />} />
                   </Route>
 
-                  {/* Public Routes with Dynamic Country & Language Prefix (e.g. /sa-en, /sa-ar, /qa-en, /om-en, /kw-en, /bh-en, /eg-en, /ae-en) */}
+                  {/* Storefront language routes, including incoming legacy country links. */}
                   <Route
                     path="/:countryLang/*"
                     element={<CountryLangLayout lazyFallback={lazyFallback} />}

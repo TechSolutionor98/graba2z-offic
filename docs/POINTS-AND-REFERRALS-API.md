@@ -224,7 +224,7 @@ GET /api/referrals/settings
 ## 2.2 The customer's referral panel — private
 
 ```
-GET /api/referrals/me?country=ae&lang=en
+GET /api/referrals/me?lang=en
 Authorization: Bearer <token>
 ```
 
@@ -292,8 +292,7 @@ Authorization: Bearer <token>
 - `offer` is what each side is promised **right now** for this customer,
   including their tier. Prefer it over the flat numbers in `settings` for
   "you get X, your friend gets Y".
-- `country` and `lang` only shape the `link` — pass the customer's current
-  locale so the link opens in the right language.
+- Pass the customer's language in `lang`. All countries share the same registration URL for that language.
 
 ## 2.3 Is this code real? — public
 
