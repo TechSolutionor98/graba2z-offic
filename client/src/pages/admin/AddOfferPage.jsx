@@ -24,6 +24,8 @@ const AddOfferPage = () => {
   const [formData, setFormData] = useState({
     name: "",
     slug: "",
+    showCategorySlider: true,
+    showBrandSlider: true,
     seoTitle: "",
     seoDescription: "",
     seoKeywords: "",
@@ -59,6 +61,8 @@ const AddOfferPage = () => {
       setFormData({
         name: data.name || "",
         slug: data.slug || "",
+        showCategorySlider: data.showCategorySlider !== false,
+        showBrandSlider: data.showBrandSlider !== false,
         seoTitle: data.seoTitle || data.metaTitle || "",
         seoDescription: data.seoDescription || data.metaDescription || "",
         seoKeywords: data.seoKeywords || "",
@@ -236,15 +240,20 @@ const AddOfferPage = () => {
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     URL Slug *
                   </label>
-                  <input
-                    type="text"
-                    name="slug"
-                    value={formData.slug}
-                    onChange={handleChange}
-                    required
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                    placeholder="e.g., boom-offer, flash-sale"
-                  />
+                  <div className="flex overflow-hidden rounded-lg border border-gray-300 focus-within:ring-2 focus-within:ring-blue-500">
+                    <span className="flex items-center border-r border-gray-300 bg-gray-50 px-3 text-sm text-gray-500">
+                      /offers/
+                    </span>
+                    <input
+                      type="text"
+                      name="slug"
+                      value={formData.slug}
+                      onChange={handleChange}
+                      required
+                      className="min-w-0 flex-1 px-4 py-2 outline-none"
+                      placeholder="e.g., boom-offer, flash-sale"
+                    />
+                  </div>
                   <p className="mt-1 text-xs text-gray-500">
                     This will be used in the URL: /offers/{formData.slug || 'your-slug'}
                   </p>

@@ -1,0 +1,14 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["SDV5F6YRG3.ae.grabatoz.grabatoz"],
+        "components": [
+          { "/": "/product/*", "comment": "Product pages open in the app" },
+          { "/": "/ae-en/product/*", "comment": "Product pages, English URL" },
+          { "/": "/ae-ar/product/*", "comment": "Product pages, Arabic URL" }
+        ]
+      }
+    ]
+  }
+}

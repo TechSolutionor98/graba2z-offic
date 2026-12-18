@@ -32,7 +32,7 @@ const Footer = ({ className = "" }) => {
   const [subCategories, setSubCategories] = useState([])
   const [columnCount, setColumnCount] = useState(5)
   const googlePlayLink = "https://play.google.com/store/apps/details?id=ae.grabatoz1.grabatoz1"
-  const appStoreLink = "https://www.apple.com/app-store/"
+  const appStoreLink = "https://apps.apple.com/pk/app/graba2z/id6742447046"
   const currentYear = new Date().getFullYear()
 
   // Update column count based on screen width and zoom level
