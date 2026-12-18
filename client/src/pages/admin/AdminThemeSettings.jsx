@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronRight,
   Code,
+  Sparkles,
   Image as ImageIcon,
   Layout,
   Monitor,
@@ -27,6 +28,9 @@ import { describeApiError } from "../../utils/apiError"
 import ThemeColorField from "../../components/admin/theme/ThemeColorField"
 import ThemeLogoField from "../../components/admin/theme/ThemeLogoField"
 import ThemePreview from "../../components/admin/theme/ThemePreview"
+import EventEffectsSettings from "../../components/admin/theme/EventEffectsSettings"
+import { EventEffectsPreview } from "../../components/SeasonalEffects"
+import { DEFAULT_EVENT_EFFECTS, eventSettingsError } from "../../theme/eventEffects.mjs"
 import {
   BRAND_STEPS,
   contrastRatio,
@@ -61,6 +65,7 @@ const TABS = [
   { key: "page", label: "Page colours", icon: Monitor },
   { key: "pages", label: "Per-page colours", icon: ImageIcon },
   { key: "css", label: "Custom CSS", icon: Code },
+  { key: "events", label: "Event Effects", icon: Sparkles },
 ]
 
 // Below this WCAG ratio, normal-size text is hard to read. Surfaced as a
@@ -79,6 +84,7 @@ const AdminThemeSettings = () => {
   const [success, setSuccess] = useState("")
   const [tab, setTab] = useState("brand")
   const [previewDevice, setPreviewDevice] = useState("desktop")
+  const [previewArabic, setPreviewArabic] = useState(false)
   const [expandedPage, setExpandedPage] = useState(null)
   // Which page the preview is showing. null = the site-wide theme.
   const [previewPageKey, setPreviewPageKey] = useState(null)
@@ -248,6 +254,13 @@ const AdminThemeSettings = () => {
       setError("")
       setSuccess("")
 
+      const eventError = eventSettingsError({ ...DEFAULT_EVENT_EFFECTS, ...form.eventEffects })
+      if (eventError) {
+        setError(eventError)
+        setTab("events")
+        return
+      }
+
       const blank = (form.pages || []).find((p) => !p.builtIn && !String(p.pattern || "").trim())
       if (blank) {
         setError(`"${blank.label || "A custom rule"}" has no URL pattern. Add one or delete the rule.`)
@@ -257,6 +270,7 @@ const AdminThemeSettings = () => {
       const { data } = await axios.put(`${config.API_URL}/api/theme`, form, authHeader)
       setForm(data)
       setSuccess("Theme saved. Shoppers see it on their next page load.")
+      window.dispatchEvent(new CustomEvent("grabatoz-theme-saved", { detail: data }))
       setTimeout(() => setSuccess(""), 5000)
     } catch (err) {
       setError(describeApiError(err, "Failed to save theme"))
@@ -268,7 +282,7 @@ const AdminThemeSettings = () => {
   const handleReset = async () => {
     if (
       !window.confirm(
-        "Reset every colour, logo and page rule back to the site's original theme? This cannot be undone.",
+        "Reset every colour, logo, page rule and event effect back to the site's original theme? This cannot be undone.",
       )
     )
       return
@@ -279,6 +293,7 @@ const AdminThemeSettings = () => {
       const { data } = await axios.post(`${config.API_URL}/api/theme/reset`, {}, authHeader)
       setForm(data)
       setSuccess("Theme reset to the original GrabAtoZ colours.")
+      window.dispatchEvent(new CustomEvent("grabatoz-theme-saved", { detail: data }))
       setTimeout(() => setSuccess(""), 5000)
     } catch (err) {
       setError(describeApiError(err, "Failed to reset theme"))
@@ -396,7 +411,7 @@ const AdminThemeSettings = () => {
             Website Appearance
           </h1>
           <p className="text-sm text-gray-600 mt-1 max-w-2xl">
-            Change the colours and logos of the public website. These settings never affect the
+            Change the colours, logos and seasonal effects of the public website. These settings never affect the
             admin panel, so a colour picked here cannot lock you out of these pages.
           </p>
         </div>
@@ -439,7 +454,7 @@ const AdminThemeSettings = () => {
         <div>
           <h3 className="text-sm font-semibold text-gray-900">Use these theme settings</h3>
           <p className="text-xs text-gray-600 mt-0.5">
-            Turn this off to put the website back on its original colours without losing anything
+            Turn this off to restore the original colours and hide event effects without losing anything
             you have set up here.
           </p>
         </div>
@@ -927,6 +942,8 @@ const AdminThemeSettings = () => {
             )}
 
             {/* ---------------------------------------- custom css */}
+            {tab === "events" && <EventEffectsSettings value={form.eventEffects} onChange={(value) => setTop("eventEffects", value)} themeEnabled={form.enabled !== false} />}
+
             {tab === "css" && (
               <div>
                 <p className="text-xs text-gray-600 mb-3 max-w-2xl">
@@ -1010,7 +1027,12 @@ const AdminThemeSettings = () => {
               </select>
             </label>
 
-            <ThemePreview theme={previewTheme} device={previewDevice} />
+            {tab === "events" && <label className="mb-3 flex items-center gap-2 text-xs text-gray-600"><input type="checkbox" checked={previewArabic} onChange={(e) => setPreviewArabic(e.target.checked)} />Preview Arabic</label>}
+            <div className={tab === "events" ? "relative isolate min-h-[510px] overflow-hidden rounded-lg border border-gray-200 bg-slate-50" : ""}>
+              <ThemePreview theme={previewTheme} device={previewDevice} />
+              {tab === "events" && <EventEffectsPreview settings={form.eventEffects} mobile={previewDevice === "mobile"} arabic={previewArabic} />}
+            </div>
+            {tab === "events" && <p className="mt-3 rounded bg-blue-50 p-2 text-xs text-blue-800">Sample preview of your effects, including when disabled or scheduled for later. Save changes to publish your settings.</p>}
 
             {previewPage && !previewPage.enabled && (
               <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded p-2 mt-3">

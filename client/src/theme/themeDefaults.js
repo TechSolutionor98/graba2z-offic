@@ -1,4 +1,5 @@
 import { DEFAULT_BRAND_SCALE } from "./palette"
+import { DEFAULT_EVENT_EFFECTS } from "./eventEffects.mjs"
 
 /**
  * The shipped storefront palette. These values reproduce exactly what the site
@@ -92,6 +93,7 @@ export const DEFAULT_THEME = {
 
   pages: [],
   customCss: "",
+  eventEffects: { ...DEFAULT_EVENT_EFFECTS },
 }
 
 /**

@@ -51,6 +51,10 @@ const landingPagePlugin = () => {
   return {
     name: 'landing-page-routing',
     configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        if (req.url === '/event-effects-landing.js') req.url = '/src/event-effects-landing.js'
+        next()
+      })
       server.middlewares.use(middleware('public/index.html'))
     },
     configurePreviewServer(server) {
@@ -90,8 +94,9 @@ export default defineConfig({
     // Enable code splitting for better performance
     rollupOptions: {
       // The React shell. public/index.html (the landing page) is copied as-is.
-      input: path.resolve(__dirname, 'app.html'),
+      input: [path.resolve(__dirname, 'app.html'), path.resolve(__dirname, 'src/event-effects-landing.js')],
       output: {
+        entryFileNames: chunk => chunk.name === 'event-effects-landing' ? 'event-effects-landing.js' : 'assets/[name]-[hash].js',
         manualChunks: {
           // Vendor chunks - separate large libraries
           'vendor-react': ['react', 'react-dom', 'react-router-dom'],

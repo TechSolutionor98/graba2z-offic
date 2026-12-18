@@ -119,6 +119,26 @@ export const ThemeProvider = ({ children }) => {
 
   const themed = isThemedPath(location.pathname)
 
+  useEffect(() => {
+    const saved = (event) => {
+      if (!event.detail) return
+      setTheme(event.detail)
+      writeCache(event.detail)
+    }
+    const changed = (event) => {
+      if (event.key === CACHE_KEY) {
+        const cached = readCache()
+        if (cached?.theme) setTheme(cached.theme)
+      }
+    }
+    window.addEventListener("grabatoz-theme-saved", saved)
+    window.addEventListener("storage", changed)
+    return () => {
+      window.removeEventListener("grabatoz-theme-saved", saved)
+      window.removeEventListener("storage", changed)
+    }
+  }, [])
+
   const resolved = useMemo(
     () => resolveTheme(theme, location.pathname),
     [theme, location.pathname],

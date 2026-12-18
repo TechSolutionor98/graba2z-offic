@@ -12,6 +12,7 @@ import { CurrencyProvider } from "./context/CurrencyContext"
 import { LoyaltyProvider } from "./context/LoyaltyContext"
 import { ReferralProvider } from "./context/ReferralContext"
 import { ThemeProvider } from "./context/ThemeContext"
+import SeasonalEffects from "./components/SeasonalEffects"
 import LoyaltyRewardDialog from "./components/LoyaltyRewardDialog"
 
 // Import components
@@ -196,6 +197,7 @@ function App() {
               <Router>
                 <ThemeProvider>
                 <LanguageProvider>
+                <SeasonalEffects />
                 <DefaultCanonical />
                 <ScrollToTop />
                 <DisableNumberInputScroll />
