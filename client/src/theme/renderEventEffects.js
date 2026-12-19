@@ -4,7 +4,8 @@ import lanternArt from "./event-lantern.svg?raw"
 import eventStyles from "./eventEffects.css?inline"
 import { getFullImageUrl } from "../utils/imageUtils"
 
-const dismissalKey = "grabatoz-dismissed-event"
+const dismissalKey = "grabatoz-dismissed-event-card"
+const legacyDismissalKey = "grabatoz-dismissed-event"
 const element = (tag, className, text) => {
   const el = document.createElement(tag)
   el.className = className
@@ -56,79 +57,111 @@ function addParticles(root, settings, compact, accent) {
 export function mountEventEffects(container, incoming, { pathname = "/", arabic = false, preview = false, mobile = false } = {}) {
   const settings = { ...DEFAULT_EVENT_EFFECTS, ...incoming }
   const preset = EVENT_PRESETS[settings.preset] || EVENT_PRESETS.winter
-  // Library edits must not reintroduce an event a shopper already dismissed.
+  // Library edits must not reintroduce a card a shopper already dismissed.
   const { savedEvents, ...activeSettings } = settings
   const campaign = JSON.stringify(activeSettings)
   const media = window.matchMedia("(max-width: 639px)")
-  let dismissed = false
+  let cardDismissed = false
   let root = null
   let state = ""
   if (!preview) {
-    try { dismissed = sessionStorage.getItem(dismissalKey) === campaign } catch { /* Storage is optional. */ }
+    try {
+      cardDismissed = sessionStorage.getItem(dismissalKey) === campaign
+      // Migrate the old full-overlay dismissal to a card-only dismissal so
+      // shoppers who closed the old modal keep their preference while snow
+      // and other background effects can continue to render.
+      if (!cardDismissed && sessionStorage.getItem(legacyDismissalKey) === campaign) {
+        cardDismissed = true
+        sessionStorage.setItem(dismissalKey, campaign)
+        sessionStorage.removeItem(legacyDismissalKey)
+      }
+    } catch { /* Storage is optional. */ }
   }
   const pause = () => { if (root) root.classList.toggle("grab-event-paused", document.hidden) }
   function render() {
     const compact = preview ? mobile : media.matches
-    const active = preview || (!dismissed && eventIsActive(settings) && eventPageAllowed(pathname, settings.scope))
+    const active = preview || (eventIsActive(settings) && eventPageAllowed(pathname, settings.scope))
     const visible = active && (!compact || settings.showOnMobile || preview)
-    const next = String(visible) + String(compact)
-    if (state === next) return
-    state = next
-    root?.remove()
-    root = null
-    if (!visible || (!settings.showDecoration && !settings.showOffer && settings.animation === "none" && !settings.layers?.length)) return
-    root = element("div", "grab-event-root" + (preview ? " grab-event-preview" : "") + (compact ? " grab-event-compact" : ""))
-    root.style.setProperty("--event-color", settings.color || preset.color)
-    root.style.setProperty("--event-accent", settings.accent || preset.accent)
-    root.dir = arabic ? "rtl" : "ltr"
-    root.append(element("style", "", eventStyles))
-    addParticles(root, settings, compact, settings.accent || preset.accent)
-    const card = element("aside", "grab-event-card" + (settings.showOffer ? " grab-event-has-offer" : ""))
-    const decorationScale = settings.decorationSize / DEFAULT_EVENT_EFFECTS.decorationSize
-    card.style.setProperty("--event-card-scale", (decorationScale * (preview ? 0.85 : 1)).toFixed(3))
-    card.setAttribute("aria-label", arabic ? "عروض الموسم" : "Seasonal event")
-    if (settings.showDecoration) {
-      const artSize = Math.round(settings.decorationSize * (compact ? 0.58 : 1))
-      const art = element("div", "grab-event-art grab-event-entrance-" + settings.entrance)
-      art.style.width = artSize + "px"
-      art.setAttribute("aria-hidden", "true")
-      const artwork = settings.artwork === "preset" ? preset.artwork : settings.artwork
-      if (artwork === "lantern") art.innerHTML = lanternArt // Bundled static SVG only.
-      else if (artwork === "custom") art.append(image(settings.artworkUrl))
-      else {
-        art.classList.add("grab-event-gift-bundle")
-        art.style.height = Math.round(artSize * 0.81) + "px"
-        for (const position of ["back", "front", "small"]) {
-          const gift = image(giftImage)
-          gift.className = "grab-event-gift grab-event-gift-" + position
-          art.append(gift)
-        }
+    const hasParticleContent = settings.animation !== "none" || (Array.isArray(settings.layers) && settings.layers.length > 0)
+    const hasCardContent = settings.showDecoration || settings.showOffer
+    const cardVisible = visible && !cardDismissed && (hasCardContent || hasParticleContent)
+    const rootVisible = visible && (cardVisible || hasParticleContent)
+    const next = String(rootVisible) + String(compact)
+
+    if (!rootVisible) {
+      if (state !== next || root) {
+        state = next
+        root?.remove()
+        root = null
       }
-      card.append(art)
+      return
     }
-    if (settings.showOffer) {
-      const copy = element("div", "grab-event-copy")
-      copy.append(element("h2", "grab-event-title", arabic ? settings.titleAr || settings.title : settings.title))
-      copy.append(element("p", "grab-event-message", arabic ? settings.messageAr || settings.message : settings.message))
-      const link = element("a", "grab-event-link", arabic ? settings.buttonTextAr || settings.buttonText : settings.buttonText)
-      link.href = localEventLink(settings.link, pathname)
-      if (preview) link.onclick = (event) => event.preventDefault()
-      copy.append(link)
-      card.append(copy)
+
+    // Keep the particle root mounted when only the gift/offer card is closed.
+    // Rebuilding the root here would restart and briefly remove the snow layer.
+    if (!root || state !== next) {
+      state = next
+      root?.remove()
+      root = element("div", "grab-event-root" + (preview ? " grab-event-preview" : "") + (compact ? " grab-event-compact" : ""))
+      root.style.setProperty("--event-color", settings.color || preset.color)
+      root.style.setProperty("--event-accent", settings.accent || preset.accent)
+      root.dir = arabic ? "rtl" : "ltr"
+      root.append(element("style", "", eventStyles))
+      addParticles(root, settings, compact, settings.accent || preset.accent)
+      container.append(root)
     }
-    const close = element("button", "grab-event-close", settings.showDecoration || settings.showOffer ? "×" : (arabic ? "إخفاء التأثيرات" : "Hide effects"))
-    close.type = "button"
-    close.setAttribute("aria-label", arabic ? "إخفاء التأثيرات الموسمية" : "Dismiss seasonal effects")
-    close.onclick = () => {
-      if (preview) return
-      dismissed = true
-      try { sessionStorage.setItem(dismissalKey, campaign) } catch { /* Storage is optional. */ }
-      render()
+
+    const existingCard = root.querySelector(".grab-event-card")
+    if (cardVisible && !existingCard) {
+      const card = element("aside", "grab-event-card" + (settings.showOffer ? " grab-event-has-offer" : ""))
+      const decorationScale = settings.decorationSize / DEFAULT_EVENT_EFFECTS.decorationSize
+      card.style.setProperty("--event-card-scale", (decorationScale * (preview ? 0.85 : 1)).toFixed(3))
+      card.setAttribute("aria-label", arabic ? "عروض الموسم" : "Seasonal event")
+      if (settings.showDecoration) {
+        const artSize = Math.round(settings.decorationSize * (compact ? 0.58 : 1))
+        const art = element("div", "grab-event-art grab-event-entrance-" + settings.entrance)
+        art.style.width = artSize + "px"
+        art.setAttribute("aria-hidden", "true")
+        const artwork = settings.artwork === "preset" ? preset.artwork : settings.artwork
+        if (artwork === "lantern") art.innerHTML = lanternArt // Bundled static SVG only.
+        else if (artwork === "custom") art.append(image(settings.artworkUrl))
+        else {
+          art.classList.add("grab-event-gift-bundle")
+          art.style.height = Math.round(artSize * 0.81) + "px"
+          for (const position of ["back", "front", "small"]) {
+            const gift = image(giftImage)
+            gift.className = "grab-event-gift grab-event-gift-" + position
+            art.append(gift)
+          }
+        }
+        card.append(art)
+      }
+      if (settings.showOffer) {
+        const copy = element("div", "grab-event-copy")
+        copy.append(element("h2", "grab-event-title", arabic ? settings.titleAr || settings.title : settings.title))
+        copy.append(element("p", "grab-event-message", arabic ? settings.messageAr || settings.message : settings.message))
+        const link = element("a", "grab-event-link", arabic ? settings.buttonTextAr || settings.buttonText : settings.buttonText)
+        link.href = localEventLink(settings.link, pathname)
+        if (preview) link.onclick = (event) => event.preventDefault()
+        copy.append(link)
+        card.append(copy)
+      }
+      const close = element("button", "grab-event-close", hasCardContent ? "×" : (arabic ? "إخفاء التأثيرات" : "Hide effects"))
+      close.type = "button"
+      close.setAttribute("aria-label", hasCardContent ? (arabic ? "إخفاء العرض الموسمي" : "Dismiss seasonal offer") : (arabic ? "إخفاء التأثيرات الموسمية" : "Hide seasonal effects"))
+      close.onclick = () => {
+        if (preview) return
+        cardDismissed = true
+        try { sessionStorage.setItem(dismissalKey, campaign) } catch { /* Storage is optional. */ }
+        card.remove()
+        render()
+      }
+      if (!hasCardContent) card.classList.add("grab-event-controls-only")
+      card.append(close)
+      root.append(card)
+    } else if (!cardVisible && existingCard) {
+      existingCard.remove()
     }
-    if (!settings.showDecoration && !settings.showOffer) card.classList.add("grab-event-controls-only")
-    card.append(close)
-    root.append(card)
-    container.append(root)
     pause()
   }
   render()
