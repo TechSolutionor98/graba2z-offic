@@ -81,7 +81,10 @@ export function mountEventEffects(container, incoming, { pathname = "/", arabic 
   function render() {
     const compact = preview ? mobile : media.matches
     const active = preview || (eventIsActive(settings) && eventPageAllowed(pathname, settings.scope))
-    const visible = active && (!compact || settings.showOnMobile || preview)
+    // Enabled event effects stay visible at every viewport size. Compact mode
+    // only changes the card and particle budget below, so a stale or disabled
+    // legacy mobile flag cannot remove the whole seasonal layer on phones.
+    const visible = active
     const hasParticleContent = settings.animation !== "none" || (Array.isArray(settings.layers) && settings.layers.length > 0)
     const hasCardContent = settings.showDecoration || settings.showOffer
     const cardVisible = visible && !cardDismissed && (hasCardContent || hasParticleContent)

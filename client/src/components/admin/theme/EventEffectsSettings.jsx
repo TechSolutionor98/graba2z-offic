@@ -119,8 +119,8 @@ export default function EventEffectsSettings({ value, onChange, themeEnabled }) 
     <div className="divide-y divide-gray-100 border-y border-gray-200">
       <Toggle label="Show decoration on the left" description="Display a 3D gift bundle, lantern or your own artwork." checked={settings.showDecoration} onChange={(v) => set("showDecoration", v)} />
       <Toggle label="Show an event offer card" description="Add a message and a button linking to an existing offer page. Product prices and discounts are managed separately." checked={settings.showOffer} onChange={(v) => set("showOffer", v)} />
-      <Toggle label="Show on mobile" description="Uses a smaller card and fewer particles on phones." checked={settings.showOnMobile} onChange={(v) => set("showOnMobile", v)} />
     </div>
+    <p className="mt-3 text-xs text-gray-500">Event effects stay enabled on phones and use a compact card with fewer particles automatically.</p>
     {settings.showDecoration && <fieldset className="space-y-4">
       <legend className="mb-2 text-sm font-semibold text-gray-900">Decoration and entrance</legend>
       <div className="grid gap-4 sm:grid-cols-2">
