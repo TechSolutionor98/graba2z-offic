@@ -112,7 +112,6 @@ import RecentQuotation from "../pages/admin/RecentQuotation"
 import Orders from "../pages/admin/Orders"
 import WholesaleOrders from "../pages/admin/WholesaleOrders"
 import Rejected from "../pages/admin/Rejected"
-import ResetCache from "../pages/admin/ResetCache"
 import TrashCategories from "../pages/admin/TrashCategories"
 import TrashSubCategories from "../pages/admin/TrashSubCategories"
 import DeliveryHandlingFee from "../pages/admin/DeliveryHandlingFee"
@@ -327,7 +326,7 @@ const AdminPortal = () => {
             <Route path="email-templates" element={<AdminEmailTemplates />} />
             <Route path="campaigns" element={<AdminCampaigns />} />
             <Route path="newsletter-subscribers" element={<AdminNewsletter />} />
-            <Route path="reset-cache" element={<ResetCache />} />
+            <Route path="reset-cache" element={<Navigate to="/admin/settings?tab=cache" replace />} />
             <Route path="arabic-conversion" element={<AdminArabicConversion />} />
             <Route path="countries" element={<AdminCountryManager />} />
 

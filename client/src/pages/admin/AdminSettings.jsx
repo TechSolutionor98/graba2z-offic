@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react"
 import { useSearchParams } from "react-router-dom"
 import axios from "axios"
-import { Save, Eye, EyeOff, Palette, Lock, Globe, DollarSign } from "lucide-react"
+import { Save, Eye, EyeOff, Palette, Lock, Globe, DollarSign, RefreshCw } from "lucide-react"
 import AdminCountryManager from "./AdminCountryManager"
+import ResetCache from "./ResetCache"
 
 import config from "../../config/config"
 const AdminSettings = () => {
@@ -114,6 +115,7 @@ const AdminSettings = () => {
   const tabs = [
     { id: "countries", name: "GCC Countries & Currencies", icon: DollarSign },
     { id: "security", name: "Security", icon: Lock },
+    { id: "cache", name: "Reset Cache", icon: RefreshCw },
   ]
 
   return (
@@ -154,6 +156,7 @@ const AdminSettings = () => {
 
         {/* GCC Countries & Currencies Tab */}
         {activeTab === "countries" && <AdminCountryManager />}
+        {activeTab === "cache" && <ResetCache embedded />}
 
         {loading ? (
           <div className="flex justify-center items-center h-64">

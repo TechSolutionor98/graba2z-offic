@@ -30,20 +30,19 @@ import {
   TrendingUp,
   Cog,
   ShoppingBag,
-  RefreshCw,
   AlertTriangle,
   ShieldCheck,
   Activity,
   UserCog,
   Languages,
   Unlock,
-  Globe,
   Award,
   Gift,
   Boxes,
   BellRing,
   Bell,
   MessageCircle,
+  Search,
 } from "lucide-react"
 
 // Every admin page renders its own copy of this sidebar, so moving between
@@ -67,6 +66,7 @@ const AdminSidebar = () => {
   const { adminLogout, isSuperAdmin, hasPermission } = useAuth()
   const [isSeoUnlocked, setIsSeoUnlocked] = useState(() => isSeoUnlockTokenValid())
   const [seoUnlockExpiresAt, setSeoUnlockExpiresAt] = useState(localStorage.getItem(SEO_UNLOCK_EXPIRES_AT_KEY) || "")
+  const [menuSearch, setMenuSearch] = useState("")
   const [openDropdowns, setOpenDropdowns] = useState({
     productSystem: false,
     products: false,
@@ -93,9 +93,12 @@ const AdminSidebar = () => {
     soldBy: false,
     inventory: false,
     bulkMails: false,
+    deliveryCharges: false,
     stockAdjustment: false,
     createOrderQuotation: false,
     seoSettings: false,
+    loyalty: false,
+    referrals: false,
     superAdmin: false, // Super Admin dropdown state
   })
 
@@ -215,6 +218,18 @@ const AdminSidebar = () => {
 
     if (path.includes("/admin/email-templates") || path.includes("/admin/campaigns")) {
       newOpenDropdowns.bulkMails = true
+    }
+
+    if (path.includes("/admin/delivery-charges") || path.includes("/admin/delivery-handling-fee")) {
+      newOpenDropdowns.deliveryCharges = true
+    }
+
+    if (path.includes("/admin/loyalty/")) {
+      newOpenDropdowns.loyalty = true
+    }
+
+    if (path.includes("/admin/referrals/")) {
+      newOpenDropdowns.referrals = true
     }
 
     // SEO Settings dropdown auto-open
@@ -341,7 +356,7 @@ const AdminSidebar = () => {
   }
 
   const isActive = (path) => {
-    return location.pathname === path
+    return location.pathname === String(path).split("?")[0]
   }
 
   const menuItems = [
@@ -766,22 +781,10 @@ const AdminSidebar = () => {
       permission: "newsletter",
     },
     {
-      title: "Reset Cache",
-      icon: RefreshCw,
-      path: "/admin/reset-cache",
-      permission: "cache",
-    },
-    {
       title: "Arabic Conversion",
       icon: Languages,
       path: "/admin/arabic-conversion",
       permission: "cache",
-    },
-    {
-      title: "GCC Countries & Rates",
-      icon: Globe,
-      path: "/admin/settings?tab=countries",
-      permission: "settings",
     },
     {
       title: "Website Appearance",
@@ -809,6 +812,20 @@ const AdminSidebar = () => {
         { title: "Activity Logs", path: "/admin/activity-logs", icon: Activity },
       ],
     },
+  ]
+
+  // Keep the route definitions above flat so permissions and existing links
+  // stay easy to audit. These groups only control how the menu is presented.
+  const sidebarGroups = [
+    { key: "overview", title: "Overview", icon: LayoutDashboard, titles: ["Dashboard"] },
+    { key: "catalog", title: "Product Catalog", icon: Package, titles: ["Product System"] },
+    { key: "inventory", title: "Inventory & Stock", icon: Boxes, titles: ["Inventory", "Stock Adjustment"] },
+    { key: "sales", title: "Sales & Fulfillment", icon: ShoppingCart, titles: ["Delivery Charges", "Order/Quotation", "Orders"] },
+    { key: "customers", title: "Customers & Support", icon: Users, titles: ["Users", "Reviews", "Request Callbacks", "Restock Alerts", "Buyer Protection"] },
+    { key: "marketing", title: "Marketing & Growth", icon: Megaphone, titles: ["Push Notifications", "WhatsApp", "Bulk Purchase", "Offer Pages", "Coupons", "Loyalty Points", "Referrals", "Bulk Mails", "Newsletter Subscribers"] },
+    { key: "content", title: "Content & Merchandising", icon: ImageIcon, titles: ["Blogs", "Banners", "Home Sections"] },
+    { key: "settings", title: "Settings & Localization", icon: Settings, titles: ["Website Appearance", "Admin Settings", "Arabic Conversion"] },
+    { key: "administration", title: "SEO & Administration", icon: ShieldCheck, titles: ["SEO Settings", "Super Admin"] },
   ]
 
   // Filter menu items based on permissions.
@@ -860,14 +877,33 @@ const AdminSidebar = () => {
 
   // Combine and filter menu items
   const allMenuItems = [...menuItems, ...superAdminMenuItems]
-  const filteredMenuItems = filterMenuItems(allMenuItems)
+  const allMenuItemsByTitle = new Map(allMenuItems.map((item) => [item.title, item]))
+  const filteredMenuGroups = sidebarGroups.map((group) => ({
+    ...group,
+    items: filterMenuItems(group.titles.map((title) => allMenuItemsByTitle.get(title)).filter(Boolean)),
+  })).filter((group) => group.items.length > 0)
 
-  const renderMenuItem = (item, level = 0) => {
+  const searchQuery = menuSearch.trim().toLowerCase()
+  const searchableText = (item) => `${item.title || ""} ${item.path || ""}`.toLowerCase()
+  const filterMenuTree = (item) => {
+    if (!searchQuery) return item
+    if (searchableText(item).includes(searchQuery)) return item
+    if (!item.items) return null
+    const items = item.items.map(filterMenuTree).filter(Boolean)
+    return items.length ? { ...item, items } : null
+  }
+  const visibleMenuGroups = filteredMenuGroups.map((group) => {
+    if (!searchQuery || group.title.toLowerCase().includes(searchQuery)) return group
+    const items = group.items.map(filterMenuTree).filter(Boolean)
+    return items.length ? { ...group, items } : null
+  }).filter(Boolean)
+
+  const renderMenuItem = (item, level = 0, forceOpen = false) => {
     const paddingLeft = level === 0 ? "px-6" : level === 1 ? "px-8" : "px-12"
     const textSize = level === 0 ? "font-medium" : level === 1 ? "text-sm font-medium" : "text-sm"
 
     // Special case: Dropdown with only one item (e.g., Coupons)
-    if (item.dropdown && item.items && item.items.length === 1) {
+    if (!searchQuery && item.dropdown && item.items && item.items.length === 1) {
       const subItem = item.items[0]
       return (
         <Link
@@ -896,12 +932,12 @@ const AdminSidebar = () => {
               {item.icon && <item.icon size={20} />}
               <span className={textSize}>{item.title}</span>
             </div>
-            {openDropdowns[item.dropdown] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+            {forceOpen || openDropdowns[item.dropdown] ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
           </button>
 
-          {openDropdowns[item.dropdown] && (
+          {(forceOpen || openDropdowns[item.dropdown]) && (
             <div className={level === 0 ? "bg-gray-50" : "bg-gray-100"}>
-              {item.items.map((subItem) => renderMenuItem(subItem, level + 1))}
+              {item.items.map((subItem) => renderMenuItem(subItem, level + 1, forceOpen))}
             </div>
           )}
         </div>
@@ -975,30 +1011,56 @@ const AdminSidebar = () => {
         )}
       </div>
 
+      <div className="px-4 pt-4 pb-2 flex-shrink-0">
+        <label className="relative block">
+          <span className="sr-only">Search admin menu</span>
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+          <input
+            type="search"
+            value={menuSearch}
+            onChange={(event) => setMenuSearch(event.target.value)}
+            placeholder="Search menu"
+            aria-label="Search admin menu"
+            className="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-9 pr-3 text-sm text-gray-700 outline-none transition focus:border-lime-400 focus:bg-white focus:ring-2 focus:ring-lime-100"
+          />
+        </label>
+      </div>
+
       <nav
         ref={navRef}
         onScroll={(e) => sessionStorage.setItem(SIDEBAR_SCROLL_KEY, String(e.currentTarget.scrollTop))}
         className="mt-6 pb-20 flex-1 overflow-y-auto"
       >
-        {filteredMenuItems.map((item, index) => (
-          <div key={index}>
-            {item.dropdown ? (
-              renderMenuItem(item)
-            ) : (
-              <Link
-                to={item.path}
-                className={`flex items-center space-x-3 px-6 py-3 transition-colors duration-200 ${
-                  isActive(item.path)
-                    ? "bg-lime-100 text-lime-800 border-r-4 border-lime-400"
-                    : "text-gray-700 hover:bg-gray-100"
-                }`}
-              >
-                <item.icon size={20} />
-                <span className="font-medium">{item.title}</span>
-              </Link>
-            )}
-          </div>
+        {visibleMenuGroups.map((group) => (
+          <section key={group.key} className="mb-3">
+            <div className="px-6 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-gray-400 flex items-center gap-2">
+              <group.icon size={13} />
+              <span>{group.title}</span>
+            </div>
+            {group.items.map((item) => (
+              <div key={item.title}>
+                {item.dropdown ? (
+                  renderMenuItem(item, 0, Boolean(searchQuery))
+                ) : (
+                  <Link
+                    to={item.path}
+                    className={`flex items-center space-x-3 px-6 py-3 transition-colors duration-200 ${
+                      isActive(item.path)
+                        ? "bg-lime-100 text-lime-800 border-r-4 border-lime-400"
+                        : "text-gray-700 hover:bg-gray-100"
+                    }`}
+                  >
+                    <item.icon size={20} />
+                    <span className="font-medium">{item.title}</span>
+                  </Link>
+                )}
+              </div>
+            ))}
+          </section>
         ))}
+        {visibleMenuGroups.length === 0 && (
+          <p className="px-6 py-8 text-center text-sm text-gray-500">No menu items found.</p>
+        )}
       </nav>
     </div>
   )
