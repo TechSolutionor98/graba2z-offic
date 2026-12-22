@@ -945,6 +945,17 @@ class ProductCacheService {
   }
 
   // Fetch products from API and cache them
+  async fetchJsonWithTimeout(url, timeoutMs = 10000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null
+    const timeout = controller ? setTimeout(() => controller.abort(), timeoutMs) : null
+
+    try {
+      return await fetch(url, controller ? { signal: controller.signal } : undefined)
+    } finally {
+      if (timeout) clearTimeout(timeout)
+    }
+  }
+
   async fetchAndCacheProducts() {
     try {
       const endpoints = ["/api/products/shop-cache", "/api/products"]
@@ -953,7 +964,10 @@ class ProductCacheService {
 
       for (const endpoint of endpoints) {
         try {
-          const response = await fetch(`${config.API_URL}${endpoint}`)
+          // Catalogue hydration is optional. A slow cache endpoint must not leave
+          // search or browsing waiting forever, especially when the paginated shop
+          // endpoint has already returned the visible results.
+          const response = await this.fetchJsonWithTimeout(`${config.API_URL}${endpoint}`)
           if (!response.ok) {
             throw new Error(`Failed to fetch products from ${endpoint}`)
           }

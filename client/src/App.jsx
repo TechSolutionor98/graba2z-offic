@@ -112,7 +112,17 @@ function RouteCanonical() {
 // pattern first, and the list would open as a missing post.
 function BlogRoute() {
   const params = useParams()
+  const location = useLocation()
   const slug = String(params["*"] || "").replace(/^\/+|\/+$/g, "")
+  const legacyBlogTargets = {
+    "car-accessories-uae-interior-electronics-upgrades": "/blogs",
+    "gaming-laptops-16gb-ram-in-uae-best-performance-at-grabatoz": "/blogs/best-gaming-laptops-in-2500-to-5000-aed",
+    "personal-laptops-in-uae-best-laptops-for-everyday-use": "/blogs/consumer-electronics/laptops",
+  }
+  const legacyTarget = legacyBlogTargets[slug]
+  if (legacyTarget) {
+    return <Navigate to={legacyTarget + location.search + location.hash} replace />
+  }
   return slug ? <BlogPost /> : <BlogList />
 }
 
@@ -125,6 +135,14 @@ function BlogRedirect() {
   const slug = String(params["*"] || "").replace(/^\/+|\/+$/g, "")
   const target = slug ? `/blogs/${slug}` : "/blogs"
   return <Navigate to={`${target}${location.search}${location.hash}`} replace />
+}
+
+function StorefrontAlias({ to }) {
+  const location = useLocation()
+  const match = location.pathname.match(/^\/[a-z]{2}-(en|ar)(?=\/|$)/i)
+  const locale = match ? "ae-" + match[1].toLowerCase() : "ae-en"
+  const target = "/" + locale + "/" + String(to).replace(/^\/+/, "")
+  return <Navigate to={target + location.search + location.hash} replace />
 }
 
 function RootRedirect() {
@@ -322,6 +340,7 @@ function App() {
                       element={<Shop />}
                     />
                     <Route path="product/:slug" element={<ProductDetails />} />
+                    <Route path="product/lenovo-loq-15irx10-24gb-512gb-rtx5060" element={<StorefrontAlias to="product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop" />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
@@ -348,6 +367,8 @@ function App() {
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
                     <Route path="backtoschool-acer-professional" element={<BackToSchoolProfessional />} />
+                    <Route path="backtoschool-acer-gaming" element={<StorefrontAlias to="backtoschool-acer-professional" />} />
+                    <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
                     <Route path="grabian-points-terms" element={<GrabianPointsTerms />} />
@@ -431,6 +452,7 @@ function App() {
                       element={<Shop />}
                     />
                     <Route path="product/:slug" element={<ProductDetails />} />
+                    <Route path="product/lenovo-loq-15irx10-24gb-512gb-rtx5060" element={<StorefrontAlias to="product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop" />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
@@ -457,6 +479,8 @@ function App() {
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
                     <Route path="backtoschool-acer-professional" element={<BackToSchoolProfessional />} />
+                    <Route path="backtoschool-acer-gaming" element={<StorefrontAlias to="backtoschool-acer-professional" />} />
+                    <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
                     <Route path="grabian-points-terms" element={<GrabianPointsTerms />} />
@@ -539,6 +563,7 @@ function App() {
                       element={<Shop />}
                     />
                     <Route path="product/:slug" element={<ProductDetails />} />
+                    <Route path="product/lenovo-loq-15irx10-24gb-512gb-rtx5060" element={<StorefrontAlias to="product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop" />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
@@ -565,6 +590,8 @@ function App() {
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
                     <Route path="backtoschool-acer-professional" element={<BackToSchoolProfessional />} />
+                    <Route path="backtoschool-acer-gaming" element={<StorefrontAlias to="backtoschool-acer-professional" />} />
+                    <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
                     <Route path="grabian-points-terms" element={<GrabianPointsTerms />} />

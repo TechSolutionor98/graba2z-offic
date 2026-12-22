@@ -21,6 +21,10 @@ export const GENERAL_PAGE_PATHS = [
 
 const GENERAL_PATH_LOOKUP = new Set(GENERAL_PAGE_PATHS)
 const PATH_LOOKUP = new Map(STATIC_PAGE_PATHS.map((page) => [page.routePath, page]))
+const STATIC_PAGE_PATH_ALIASES = new Map([
+  ["/terms", "/terms-conditions"],
+  ["/privacy", "/privacy-policy"],
+])
 
 export const normalizeStaticPagePath = (inputPath) => {
   let rawPath = typeof inputPath === "string" ? inputPath.trim() : ""
@@ -41,7 +45,7 @@ export const normalizeStaticPagePath = (inputPath) => {
     rawPath = rawPath.slice(0, -1)
   }
 
-  return rawPath || "/"
+  return STATIC_PAGE_PATH_ALIASES.get(rawPath) || rawPath || "/"
 }
 
 export const resolveStaticPageByPath = (inputPath) => {

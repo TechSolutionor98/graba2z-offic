@@ -34,7 +34,10 @@ const PRICE_FILTER_STEP = 1
 const INFINITY_SYMBOL = "∞"
 const NUMERIC_INPUT_PATTERN = /^\d*$/
 const SHOP_HYBRID_BOOTSTRAP_ENABLED =
-  String(import.meta.env?.VITE_SHOP_HYBRID_BOOTSTRAP_ENABLED || "false").toLowerCase() === "true"
+  // The shop-query endpoint returns the first page without waiting for the full
+  // catalogue cache. Keep the faster path enabled by default so a direct search
+  // never waits for the optional background cache hydration.
+  String(import.meta.env?.VITE_SHOP_HYBRID_BOOTSTRAP_ENABLED || "true").toLowerCase() === "true"
 const PRODUCT_SYSTEM_FILTERS = [
   { key: "series", routeType: "series", label: "Series" },
   { key: "model", routeType: "model", label: "Model" },
@@ -496,6 +499,7 @@ const Shop = () => {
   const filterRunIdRef = useRef(0)
   const isHybridCacheReadyRef = useRef(false)
   const isHydratingHybridCacheRef = useRef(false)
+  const hasAttemptedHybridCacheHydrationRef = useRef(false)
 
   const findCategoryByUrlIdentifier = (identifier) => {
     if (!identifier || identifier === "all") return null
@@ -937,6 +941,9 @@ const Shop = () => {
         paramsSerializer: {
           indexes: false,
         },
+        // A failed search should resolve to an error state instead of leaving the
+        // storefront spinner visible forever when the API is unreachable.
+        timeout: 15000,
       })
 
       if (isStaleRun()) return
@@ -948,6 +955,21 @@ const Shop = () => {
       syncAvailablePriceBounds(nextProducts)
     } catch (err) {
       if (isStaleRun()) return
+
+      // A search must not fall back to downloading the entire catalogue. Reuse an
+      // already hydrated in-memory cache when one exists, otherwise show a clear
+      // retryable error and stop the loading state.
+      if (searchQuery && searchQuery.trim()) {
+        if (Array.isArray(allProductsRef.current) && allProductsRef.current.length > 0) {
+          await filterProductsFromCache()
+        } else {
+          setProducts([])
+          setMatchCount(0)
+          setError("Search is temporarily unavailable. Please try again.")
+        }
+        return
+      }
+
       await filterProductsFromCache()
     } finally {
       if (shouldManageLoading && !isStaleRun()) {
@@ -957,7 +979,12 @@ const Shop = () => {
   }
 
   const hydrateHybridCacheInBackground = async () => {
-    if (isHydratingHybridCacheRef.current || isHybridCacheReadyRef.current) return
+    if (
+      isHydratingHybridCacheRef.current ||
+      isHybridCacheReadyRef.current ||
+      hasAttemptedHybridCacheHydrationRef.current
+    ) return
+    hasAttemptedHybridCacheHydrationRef.current = true
     isHydratingHybridCacheRef.current = true
 
     try {
@@ -1042,21 +1069,23 @@ const Shop = () => {
     fetchProductSystemOptions()
     fetchBanners()
     fetchAllSubcategories()
-    if (SHOP_HYBRID_BOOTSTRAP_ENABLED) {
-      fetchProductsFromShopQuery()
-      hydrateHybridCacheInBackground()
-      return
-    }
-    loadAndFilterProducts()
   }, [])
 
   useEffect(() => {
     if (fetchTimeout.current) clearTimeout(fetchTimeout.current)
 
     fetchTimeout.current = setTimeout(() => {
-      if (SHOP_HYBRID_BOOTSTRAP_ENABLED && !isHybridCacheReadyRef.current) {
+      const hasSearch = Boolean(searchQuery && searchQuery.trim())
+
+      // Search must always use the paginated server endpoint. The old client-side
+      // path downloaded the entire catalogue first, so a slow or unavailable cache
+      // request left the spinner running indefinitely even though the search API
+      // could return results immediately.
+      if (hasSearch || SHOP_HYBRID_BOOTSTRAP_ENABLED) {
         fetchProductsFromShopQuery()
-        hydrateHybridCacheInBackground()
+        if (SHOP_HYBRID_BOOTSTRAP_ENABLED && !hasSearch && !isHybridCacheReadyRef.current) {
+          hydrateHybridCacheInBackground()
+        }
         return
       }
       filterProductsFromCache()

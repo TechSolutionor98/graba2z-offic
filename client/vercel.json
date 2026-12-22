@@ -9,6 +9,86 @@
             "permanent": true
         },
         {
+            "source": "/terms",
+            "destination": "/terms-conditions",
+            "permanent": true
+        },
+        {
+            "source": "/privacy",
+            "destination": "/privacy-policy",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-(?:en|ar))/terms",
+            "destination": "/terms-conditions?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-(?:en|ar))/privacy",
+            "destination": "/privacy-policy?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/backtoschool-acer-gaming",
+            "destination": "/ae-en/backtoschool-acer-professional",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-en)/backtoschool-acer-gaming",
+            "destination": "/ae-en/backtoschool-acer-professional?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-ar)/backtoschool-acer-gaming",
+            "destination": "/ae-ar/backtoschool-acer-professional?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/hi-fi-home-audio",
+            "destination": "/ae-en/product-category/electronics-home/speakers",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-en)/hi-fi-home-audio",
+            "destination": "/ae-en/product-category/electronics-home/speakers?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-ar)/hi-fi-home-audio",
+            "destination": "/ae-ar/product-category/electronics-home/speakers?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/product/lenovo-loq-15irx10-24gb-512gb-rtx5060",
+            "destination": "/ae-en/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-en)/product/lenovo-loq-15irx10-24gb-512gb-rtx5060",
+            "destination": "/ae-en/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/:locale([a-z]{2}-ar)/product/lenovo-loq-15irx10-24gb-512gb-rtx5060",
+            "destination": "/ae-ar/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop?__locale=:locale",
+            "permanent": true
+        },
+        {
+            "source": "/blogs/car-accessories-uae-interior-electronics-upgrades",
+            "destination": "/blogs",
+            "permanent": true
+        },
+        {
+            "source": "/blogs/gaming-laptops-16gb-ram-in-uae-best-performance-at-grabatoz",
+            "destination": "/blogs/best-gaming-laptops-in-2500-to-5000-aed",
+            "permanent": true
+        },
+        {
+            "source": "/blogs/personal-laptops-in-uae-best-laptops-for-everyday-use",
+            "destination": "/blogs/consumer-electronics/laptops",
+            "permanent": true
+        },
+        {
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs",
             "destination": "/blogs?__locale=:locale",
             "permanent": true
