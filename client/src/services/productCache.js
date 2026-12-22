@@ -1217,15 +1217,9 @@ class ProductCacheService {
       })
     }
 
-    // Sort products - in-stock first, except when ranking a search.
+    // Sort products - in-stock first, including search results. Relevance ranks matches
+    // within each availability group so out-of-stock matches cannot lead the page.
     filteredProducts.sort((a, b) => {
-      // A shopper who typed a product's name wants that product, not the nearest thing
-      // still on the shelf, so how well it matches outranks whether it is in stock.
-      if (filters.sortBy === "relevance") {
-        const relevanceDiff = (b._searchRelevance || 0) - (a._searchRelevance || 0)
-        if (relevanceDiff !== 0) return relevanceDiff
-      }
-
       const aInStock = getStockBucket(a) === "in"
       const bInStock = getStockBucket(b) === "in"
 
@@ -1236,6 +1230,8 @@ class ProductCacheService {
 
       // If both have same stock status, apply secondary sorting
       if (filters.sortBy === "relevance") {
+        const relevanceDiff = (b._searchRelevance || 0) - (a._searchRelevance || 0)
+        if (relevanceDiff !== 0) return relevanceDiff
         return new Date(b.createdAt) - new Date(a.createdAt)
       }
 
