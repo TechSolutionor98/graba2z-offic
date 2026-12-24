@@ -1,9 +1,25 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { getFullImageUrl } from '../utils/imageUtils';
 import './TipTapRenderer.css';
 import './TipTapEditor.css'; // Import TipTap Editor styles for proper rendering
 
 const TipTapRenderer = ({ content, className = '' }) => {
-  if (!content) return null;
+  const normalizedContent = useMemo(() => {
+    if (!content || typeof content !== 'string' || !content.trim()) return content;
+
+    try {
+      const doc = new DOMParser().parseFromString(content, 'text/html');
+      doc.querySelectorAll('img[src]').forEach((image) => {
+        const resolved = getFullImageUrl(image.getAttribute('src'));
+        if (resolved) image.setAttribute('src', resolved);
+      });
+      return doc.body.innerHTML;
+    } catch {
+      return content;
+    }
+  }, [content]);
+
+  if (!normalizedContent) return null;
 
   return (
     <div 
@@ -30,7 +46,7 @@ const TipTapRenderer = ({ content, className = '' }) => {
         prose-video:rounded-lg prose-video:shadow-md prose-video:my-6 prose-video:max-w-full prose-video:h-auto
         first:prose-h1:mt-0 first:prose-h2:mt-0 first:prose-h3:mt-0 ${className}
         [&_video]:rounded-lg [&_video]:shadow-md [&_video]:my-6 [&_video]:max-w-full [&_video]:h-auto`}
-      dangerouslySetInnerHTML={{ __html: content }}
+      dangerouslySetInnerHTML={{ __html: normalizedContent }}
     />
   );
 };

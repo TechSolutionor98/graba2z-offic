@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { useLanguage } from "../context/LanguageContext"
 import { batchTranslate } from "../LanguageModel/translationService"
+import { getFullImageUrl } from "../utils/imageUtils"
 import './TipTapRenderer.css'
 import './TipTapEditor.css'
 
@@ -104,6 +105,40 @@ const resolveDbTranslationContent = (value) => {
   }
 
   return null
+}
+
+/**
+ * Make saved description images host-agnostic. The editor can store absolute URLs from
+ * another environment; resolve every image source against the active API before render.
+ */
+const normalizeDescriptionImageUrls = (html) => {
+  if (typeof html !== "string" || !html.trim()) return html
+
+  try {
+    const doc = new DOMParser().parseFromString(html, "text/html")
+    doc.querySelectorAll("img[src]").forEach((image) => {
+      const resolved = getFullImageUrl(image.getAttribute("src"))
+      if (resolved) image.setAttribute("src", resolved)
+    })
+    doc.querySelectorAll("[srcset]").forEach((element) => {
+      const resolved = element
+        .getAttribute("srcset")
+        .split(",")
+        .map((candidate) => candidate.trim())
+        .filter(Boolean)
+        .map((candidate) => {
+          const [url, ...descriptors] = candidate.split(/\s+/)
+          const resolvedUrl = getFullImageUrl(url)
+          return resolvedUrl ? [resolvedUrl, ...descriptors].join(" ") : null
+        })
+        .filter(Boolean)
+        .join(", ")
+      element.setAttribute("srcset", resolved)
+    })
+    return doc.body.innerHTML
+  } catch {
+    return html
+  }
 }
 
 const parseTranslatableNodes = (content) => {
@@ -228,7 +263,7 @@ const TranslatedTipTapRenderer = ({
   className = "" 
 }) => {
   const { currentLanguage, isArabic } = useLanguage()
-  const [translatedContent, setTranslatedContent] = useState(content)
+  const [translatedContent, setTranslatedContent] = useState(() => normalizeDescriptionImageUrls(content))
   const [isTranslating, setIsTranslating] = useState(false)
 
   // Priority 1: Check if we have a pre-translated field in the document
@@ -252,21 +287,21 @@ const TranslatedTipTapRenderer = ({
 
     // If English or no content, use original
     if (!isArabic || !content || targetLanguage !== "ar") {
-      setTranslatedContent(content)
+      setTranslatedContent(normalizeDescriptionImageUrls(content))
       setIsTranslating(false)
       return
     }
 
     // Use DB translation if available
     if (dbTranslation) {
-      setTranslatedContent(dbTranslation)
+      setTranslatedContent(normalizeDescriptionImageUrls(dbTranslation))
       setIsTranslating(false)
       return
     }
     
     const cacheKey = buildCacheKey(content, targetLanguage)
     if (HTML_TRANSLATION_CACHE.has(cacheKey)) {
-      setTranslatedContent(HTML_TRANSLATION_CACHE.get(cacheKey))
+      setTranslatedContent(normalizeDescriptionImageUrls(HTML_TRANSLATION_CACHE.get(cacheKey)))
       setIsTranslating(false)
       return
     }
@@ -274,7 +309,7 @@ const TranslatedTipTapRenderer = ({
     setIsTranslating(true)
     translateTipTapHtml(content, targetLanguage).then((translated) => {
       if (!isCancelled && translated) {
-        setTranslatedContent(translated)
+        setTranslatedContent(normalizeDescriptionImageUrls(translated))
       }
     }).finally(() => {
       if (!isCancelled) {

@@ -364,7 +364,12 @@ const Shop = () => {
   // Until the shopper picks a sort, a search is ordered by how well each product matches.
   // Sorting search hits by "newest" is what made an unrelated new arrival outrank the
   // product the buyer actually typed.
-  const [sortExplicitlyChosen, setSortExplicitlyChosen] = useState(false)
+  // Persist the chosen sort for the session, but a newly opened search always starts on
+  // "Best Match"; the user should not have to reset a price/name sort they chose earlier.
+  const [sortExplicitlyChosen, setSortExplicitlyChosen] = useState(() => {
+    if (typeof window === "undefined") return false
+    return window.sessionStorage.getItem("shop_sort_explicitly_chosen") === "true"
+  })
   const hasActiveSearch = Boolean(searchQuery && searchQuery.trim())
   const effectiveSortBy = (() => {
     if (hasActiveSearch && !sortExplicitlyChosen) return "relevance"
@@ -1070,6 +1075,20 @@ const Shop = () => {
     fetchBanners()
     fetchAllSubcategories()
   }, [])
+
+  // A new search term always reopens on "Best Match", even if the shopper had chosen
+  // Price or Name earlier. The explicit choice still survives category/filter navigation
+  // within this session, so those controls do not silently change the sort.
+  useEffect(() => {
+    if (!hasActiveSearch) return
+    setSortBy("relevance")
+    setSortExplicitlyChosen(false)
+    try {
+      window.sessionStorage.removeItem("shop_sort_explicitly_chosen")
+    } catch {
+      // Blocked storage must not block search.
+    }
+  }, [actualSearchQuery])
 
   useEffect(() => {
     if (fetchTimeout.current) clearTimeout(fetchTimeout.current)
@@ -2171,6 +2190,11 @@ const Shop = () => {
   const handleSortChange = (e) => {
     setSortBy(e.target.value)
     setSortExplicitlyChosen(true)
+    try {
+      window.sessionStorage.setItem("shop_sort_explicitly_chosen", "true")
+    } catch {
+      // Private/blocked storage must not prevent sorting.
+    }
   }
 
   const rawCategoryObj = categories.find((cat) => cat._id === selectedCategory)
