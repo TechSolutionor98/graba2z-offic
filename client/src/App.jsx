@@ -62,7 +62,6 @@ const PaymentCancel = lazyWithRetry(() => import("./pages/PaymentCancel"))
 const ForgotPassword = lazyWithRetry(() => import("./pages/ForgotPassword"))
 const ResetPassword = lazyWithRetry(() => import("./pages/ResetPassword"))
 const PromotionalPage = lazyWithRetry(() => import("./pages/PromotionalPage"))
-const BackToSchoolProfessional = lazyWithRetry(() => import("./pages/BackToSchoolProfessional"))
 const VoucherTerms = lazyWithRetry(() => import("./pages/VoucherTerms"))
 const ReferralProgramTerms = lazyWithRetry(() => import("./pages/ReferralProgramTerms"))
 const GrabianPointsTerms = lazyWithRetry(() => import("./pages/GrabianPointsTerms"))
@@ -366,8 +365,6 @@ function App() {
                     <Route path="forgot-password" element={<ForgotPassword />} />
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
-                    <Route path="backtoschool-acer-professional" element={<BackToSchoolProfessional />} />
-                    <Route path="backtoschool-acer-gaming" element={<StorefrontAlias to="backtoschool-acer-professional" />} />
                     <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
@@ -478,8 +475,6 @@ function App() {
                     <Route path="forgot-password" element={<ForgotPassword />} />
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
-                    <Route path="backtoschool-acer-professional" element={<BackToSchoolProfessional />} />
-                    <Route path="backtoschool-acer-gaming" element={<StorefrontAlias to="backtoschool-acer-professional" />} />
                     <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
@@ -589,8 +584,6 @@ function App() {
                     <Route path="forgot-password" element={<ForgotPassword />} />
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
-                    <Route path="backtoschool-acer-professional" element={<BackToSchoolProfessional />} />
-                    <Route path="backtoschool-acer-gaming" element={<StorefrontAlias to="backtoschool-acer-professional" />} />
                     <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />

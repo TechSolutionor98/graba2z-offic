@@ -29,21 +29,6 @@
             "permanent": true
         },
         {
-            "source": "/backtoschool-acer-gaming",
-            "destination": "/ae-en/backtoschool-acer-professional",
-            "permanent": true
-        },
-        {
-            "source": "/:locale([a-z]{2}-en)/backtoschool-acer-gaming",
-            "destination": "/ae-en/backtoschool-acer-professional?__locale=:locale",
-            "permanent": true
-        },
-        {
-            "source": "/:locale([a-z]{2}-ar)/backtoschool-acer-gaming",
-            "destination": "/ae-ar/backtoschool-acer-professional?__locale=:locale",
-            "permanent": true
-        },
-        {
             "source": "/hi-fi-home-audio",
             "destination": "/ae-en/product-category/electronics-home/speakers",
             "permanent": true
@@ -110,6 +95,18 @@
         }
     ],
     "rewrites": [
+        {
+            "source": "/ae-en/backtoschool-acer-professional",
+            "destination": "/api/410"
+        },
+        {
+            "source": "/ae-ar/backtoschool-acer-professional",
+            "destination": "/api/410"
+        },
+        {
+            "source": "/backtoschool-acer-professional",
+            "destination": "/api/410"
+        },
         {
             "source": "/ae-en/robots.txt",
             "destination": "/robots.txt"
@@ -268,6 +265,9 @@
         "api/product-page.js": {
             "includeFiles": "dist/app.html",
             "maxDuration": 10
+        },
+        "api/410.js": {
+            "maxDuration": 5
         }
     }
 }
