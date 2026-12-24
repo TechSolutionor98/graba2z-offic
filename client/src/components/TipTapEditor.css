@@ -262,3 +262,19 @@
   outline: 3px solid #2563eb;
   outline-offset: 2px;
 }
+
+/* Toolbar alignment on selected images. text-align alone is not enough for a
+   replaced element, so block images need auto margins to actually center. */
+.ProseMirror img[style*="text-align: center"] {
+  display: block !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  float: none !important;
+}
+
+.ProseMirror img[style*="text-align: right"] {
+  display: block !important;
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  float: none !important;
+}

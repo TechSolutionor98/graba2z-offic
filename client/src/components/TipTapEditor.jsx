@@ -44,6 +44,22 @@ import { getFullImageUrl } from "../utils/imageUtils"
 import { parseYoutubeUrl, buildYoutubeEmbedUrl, getYoutubeThumbnailUrl } from "../utils/youtube"
 import "./TipTapEditor.css"
 
+// Image with its own textAlign attribute so the toolbar alignment buttons can
+// target a selected image as well as text.
+const CustomImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      textAlign: {
+        default: null,
+        parseHTML: (element) => element.style.textAlign || null,
+        renderHTML: (attributes) =>
+          attributes.textAlign ? { style: `text-align: ${attributes.textAlign}` } : {},
+      },
+    }
+  },
+})
+
 // Custom Video Extension for TipTap
 const Video = Node.create({
   name: "video",
@@ -223,7 +239,7 @@ const TipTapEditor = ({
       Placeholder.configure({
         placeholder: placeholder,
       }),
-      Image.configure({
+      CustomImage.configure({
         HTMLAttributes: {
           class: "max-w-full h-auto rounded-lg my-4",
         },
@@ -237,7 +253,7 @@ const TipTapEditor = ({
         },
       }),
       TextAlign.configure({
-        types: ["heading", "paragraph"],
+        types: ["heading", "paragraph", "image"],
         alignments: ['left', 'center', 'right'],
         defaultAlignment: 'left',
       }),

@@ -229,3 +229,18 @@
 [dir="rtl"] .tiptap-content table td {
   text-align: right;
 }
+
+/* Image alignment chosen in the product-description editor. */
+.tiptap-content img[style*="text-align: center"] {
+  display: block !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  float: none !important;
+}
+
+.tiptap-content img[style*="text-align: right"] {
+  display: block !important;
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  float: none !important;
+}
