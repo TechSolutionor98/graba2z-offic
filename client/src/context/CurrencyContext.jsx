@@ -138,42 +138,24 @@ export const CurrencyProvider = ({ children }) => {
     localStorage.setItem("selected-country-code", upperCode)
   }, [])
 
-  // Browser-native location detection. Unsupported locations stay on the
-  // default UAE store and AED currency.
-  useEffect(() => {
-    if (typeof navigator?.geolocation !== "function") return
-    if (localStorage.getItem("location-country-choice")) return
+  // Detect the browser location only from a user gesture. Chrome suppresses
+  // load-time geolocation prompts; an explicit click makes the native prompt
+  // reliable. Unsupported locations stay on the default UAE store and AED.
+  const requestBrowserLocation = useCallback(() => {
+    if (typeof navigator?.geolocation !== "function") return Promise.reject(new Error("unsupported"))
+    localStorage.setItem("location-country-choice", "pending")
 
-    let cancelled = false
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const res = await axios.get("/api/geo", {
-            params: { lat: coords.latitude, lon: coords.longitude },
-            timeout: 8000,
-          })
-          const code = String(res.data?.countryCode || "").toUpperCase()
-          if (!code) return
-          localStorage.setItem("location-country-choice", code)
-          if (cancelled) return
-          const supported = countries.some(
-            (country) => country.code?.toUpperCase() === code,
-          )
-          if (supported) changeCountry(code)
-        } catch {
-          // Location remains optional; the current country stays selected.
-        }
-      },
-      () => {
-        // Denied, unavailable, or timed out: leave the current selection.
-      },
-      { timeout: 8000, maximumAge: 24 * 60 * 60 * 1000 },
-    )
-
-    return () => {
-      cancelled = true
-    }
-  }, [countries, changeCountry])
+    return new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => resolve(coords),
+        (error) => {
+          localStorage.removeItem("location-country-choice")
+          reject(error)
+        },
+        { timeout: 10000, maximumAge: 24 * 60 * 60 * 1000 },
+      )
+    })
+  }, [])
 
 
   /**
@@ -210,6 +192,7 @@ export const CurrencyProvider = ({ children }) => {
     formatPrice,
     loading,
     refreshCountries: fetchCountries,
+    requestBrowserLocation,
   }
 
   return <CurrencyContext.Provider value={value}>{children}</CurrencyContext.Provider>

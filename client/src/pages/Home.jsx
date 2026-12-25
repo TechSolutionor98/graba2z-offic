@@ -779,7 +779,25 @@ const Home = () => {
     setShowNotifPopup(false)
     localStorage.setItem(NOTIF_POPUP_KEY, "1")
   }
-  const handleNotifAllow = () => {
+  const { requestBrowserLocation, changeCountry, countries: activeCountries } = useCurrency()
+
+  const handleNotifAllow = async () => {
+    try {
+      if (!localStorage.getItem("location-country-choice")) {
+        const coords = await requestBrowserLocation()
+        const { data } = await axios.get("/api/geo", {
+          params: { lat: coords.latitude, lon: coords.longitude },
+          timeout: 8000,
+        })
+        const code = String(data?.countryCode || "").toUpperCase()
+        localStorage.setItem("location-country-choice", code || "AE")
+        if (code && activeCountries.some((country) => country.code?.toUpperCase() === code)) {
+          changeCountry(code)
+        }
+      }
+    } catch {
+      // Country detection is optional; continue with newsletter opt-in.
+    }
     setNotifStep("email")
   }
   const handleNotifEmailChange = (e) => setNotifEmail(e.target.value)
