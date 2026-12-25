@@ -1,6 +1,6 @@
 "use client"
 
-import { createContext, useContext, useState, useEffect, useCallback } from "react"
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react"
 import axios from "axios"
 import config from "../config/config"
 import { resolveUrlLocale } from "../utils/localeRouting"
@@ -138,47 +138,99 @@ export const CurrencyProvider = ({ children }) => {
     localStorage.setItem("selected-country-code", upperCode)
   }, [])
 
-  // Ask for browser location automatically on the first storefront visit.
+  // Show the browser's own location prompt on the first storefront visit.
+  //
+  // The prompt cannot fire on page load: browsers only raise it in response to
+  // a user gesture, and a cold call is silently ignored. So this waits for the
+  // visitor's first real interaction and then asks -- the native dialog, no
+  // custom UI of ours. A dismissal is remembered, so it is asked once.
   // Unsupported locations stay on the default UAE store and AED currency.
+  const locationAskedRef = useRef(false)
+  // The resolved country is applied here rather than inside the geolocation
+  // callback, which closes over the `countries` list from the render that
+  // started the prompt -- that list may still be loading, so the country would
+  // be looked up in an empty array and silently ignored.
+  const [detectedCountry, setDetectedCountry] = useState("")
+
   useEffect(() => {
-    if (typeof navigator?.geolocation !== "function") return
+    // navigator.geolocation is the Geolocation object, never a function --
+    // a typeof check silently disabled every prompt on the site.
+    if (!navigator?.geolocation?.getCurrentPosition) return
+    // Staff pages (the admin panel) are not a storefront; app.html sets this.
+    if (window.__grabatozInternalPage) return
     if (localStorage.getItem("location-country-choice")) return
+    // countries/changeCountry change identity as the list loads; without this
+    // the listeners would be re-attached and the prompt asked again.
+    if (locationAskedRef.current) return
 
     let cancelled = false
-    navigator.geolocation.getCurrentPosition(
-      async ({ coords }) => {
-        try {
-          const res = await axios.get("/api/geo", {
-            params: { lat: coords.latitude, lon: coords.longitude },
-            timeout: 8000,
-          })
-          const code = String(res.data?.countryCode || "").toUpperCase()
-          if (!code) return
-          localStorage.setItem("location-country-choice", code)
-          if (cancelled) return
-          const supported = countries.some(
-            (country) => country.code?.toUpperCase() === code,
-          )
-          if (supported) changeCountry(code)
-        } catch {
-          // Location remains optional; the current country stays selected.
-        }
-      },
-      () => {
-        // Denied, unavailable, or timed out: leave the current selection.
-      },
-      { timeout: 10000, maximumAge: 24 * 60 * 60 * 1000 },
-    )
+
+    const ask = () => {
+      if (cancelled || locationAskedRef.current) return
+      locationAskedRef.current = true
+
+      navigator.geolocation.getCurrentPosition(
+        async ({ coords }) => {
+          try {
+            const res = await axios.get("/api/geo", {
+              params: { lat: coords.latitude, lon: coords.longitude },
+              timeout: 8000,
+            })
+            const code = String(res.data?.countryCode || "").toUpperCase()
+            if (!code) return
+            localStorage.setItem("location-country-choice", code)
+            if (cancelled) return
+            setDetectedCountry(code)
+          } catch {
+            // Location remains optional; the current country stays selected.
+          }
+        },
+        () => {
+          // Blocked, dismissed or timed out: remember it and stop asking.
+          localStorage.setItem("location-country-choice", "denied")
+        },
+        { timeout: 10000, maximumAge: 24 * 60 * 60 * 1000 },
+      )
+    }
+
+    // pointerdown / keydown / touchstart all count as user activation; scroll
+    // does not, so it is deliberately left out.
+    const events = ["pointerdown", "keydown", "touchstart"]
+    const takeDown = () => {
+      events.forEach((eventName) => {
+        window.removeEventListener(eventName, onGesture)
+      })
+    }
+    const onGesture = () => {
+      takeDown()
+      ask()
+    }
+
+    events.forEach((eventName) => {
+      window.addEventListener(eventName, onGesture, { once: true, passive: true })
+    })
 
     return () => {
       cancelled = true
+      takeDown()
     }
   }, [countries, changeCountry])
+
+  // Apply the detected country once the list it is checked against has loaded.
+  useEffect(() => {
+    if (!detectedCountry) return
+    const supported = countries.some(
+      (country) => country.code?.toUpperCase() === detectedCountry,
+    )
+    if (!supported) return
+    changeCountry(detectedCountry)
+    setDetectedCountry("")
+  }, [detectedCountry, countries, changeCountry])
 
   // Detect the browser location from a user gesture as a fallback. Unsupported
   // locations stay on the default UAE store and AED currency.
   const requestBrowserLocation = useCallback(() => {
-    if (typeof navigator?.geolocation !== "function") return Promise.reject(new Error("unsupported"))
+    if (!navigator?.geolocation?.getCurrentPosition) return Promise.reject(new Error("unsupported"))
     localStorage.setItem("location-country-choice", "pending")
 
     return new Promise((resolve, reject) => {
