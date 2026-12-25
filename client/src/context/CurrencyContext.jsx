@@ -138,51 +138,8 @@ export const CurrencyProvider = ({ children }) => {
     localStorage.setItem("selected-country-code", upperCode)
   }, [])
 
-  // Browser location is only a convenience for choosing a supported country.
-  // A user outside the supported countries must still see the default UAE store.
-  useEffect(() => {
-    if (typeof navigator?.geolocation !== "function") return
-    if (!("permissions" in navigator)) return
-
-    let cancelled = false
-    const storageKey = "location-country-choice"
-    if (localStorage.getItem(storageKey)) return
-
-    navigator.permissions
-      .query({ name: "geolocation" })
-      .then((permission) => {
-        if (cancelled || permission.state === "denied") return
-        navigator.geolocation.getCurrentPosition(
-          async ({ coords }) => {
-            try {
-              const res = await axios.get("/api/geo", {
-                params: { lat: coords.latitude, lon: coords.longitude },
-                timeout: 8000,
-              })
-              const code = res.data?.countryCode
-              if (cancelled || !code) return
-              localStorage.setItem(storageKey, code)
-              const supported = countries.some(
-                (country) => country.code?.toUpperCase() === code,
-              )
-              if (supported) changeCountry(code)
-            } catch {
-              // Detection is optional; the existing country stays selected.
-            }
-          },
-          () => {
-            // Denied, unavailable, or timed out: leave the current selection.
-          },
-          { timeout: 8000, maximumAge: 24 * 60 * 60 * 1000 },
-        )
-      })
-      .catch(() => {})
-
-    return () => {
-      cancelled = true
-    }
-  }, [countries, changeCountry])
-
+  // Location detection is user-initiated in LocationDetectionModal.
+  // Unsupported locations stay on the default UAE store and AED currency.
 
   /**
    * Format price based on current country's currency and exchange rate.
