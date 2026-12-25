@@ -187,6 +187,7 @@ const AdminUsers = () => {
           { header: "User ID", accessor: (row) => row._id || "" },
           { header: "Name", accessor: (row) => row.name || "N/A" },
           { header: "Email", accessor: (row) => row.email || "N/A" },
+          { header: "IP", accessor: (row) => row.registrationIp || "N/A" },
           { header: "Referral Tier", accessor: (row) => row.referralType?.name || "Default" },
           { header: "Loyalty Tier", accessor: (row) => row.loyaltyType?.name || "Default" },
           {
@@ -425,6 +426,7 @@ const AdminUsers = () => {
                   <tr>
                     <th className="px-5 py-3.5 text-left">User</th>
                     <th className="px-5 py-3.5 text-left">Email</th>
+                    <th className="px-5 py-3.5 text-left">IP</th>
                     <th className="px-5 py-3.5 text-left">Referral Tier</th>
                     <th className="px-5 py-3.5 text-left">Loyalty Tier</th>
                     <th className="px-5 py-3.5 text-left">Delivered Purchases</th>
@@ -456,6 +458,9 @@ const AdminUsers = () => {
                             <Mail className="h-3.5 w-3.5 text-gray-400 mr-1.5" />
                             <span>{user.email}</span>
                           </div>
+                        </td>
+                        <td className="px-5 py-3.5 whitespace-nowrap text-xs text-gray-500 font-mono">
+                          {user.registrationIp || "N/A"}
                         </td>
 
                         {/* Referral Tier Badge */}
@@ -537,7 +542,7 @@ const AdminUsers = () => {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="8" className="px-6 py-8 text-center text-gray-500">
+                      <td colSpan="9" className="px-6 py-8 text-center text-gray-500">
                         No users found
                       </td>
                     </tr>

@@ -190,6 +190,15 @@
     ],
     "headers": [
         {
+            "source": "/(.*)",
+            "headers": [
+                {
+                    "key": "Permissions-Policy",
+                    "value": "geolocation=(self)"
+                }
+            ]
+        },
+        {
             "source": "/.well-known/assetlinks.json",
             "headers": [
                 {
@@ -268,6 +277,9 @@
         },
         "api/410.js": {
             "maxDuration": 5
+        },
+        "api/geo.js": {
+            "maxDuration": 10
         }
     }
 }
