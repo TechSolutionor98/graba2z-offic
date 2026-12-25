@@ -97,6 +97,47 @@ export const CurrencyProvider = ({ children }) => {
   })
   const [loading, setLoading] = useState(true)
 
+  // Fetch active countries from public API
+  const fetchCountries = useCallback(async () => {
+    try {
+      setLoading(true)
+      const res = await axios.get(`${config.API_URL}/api/countries/public`)
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        // Only include countries active in backend API
+        const activeList = res.data.map((apiC) => {
+          const codeUpper = apiC.code?.toUpperCase()
+          const preset = ALL_PRESETS_MAP.get(codeUpper) || {}
+          return {
+            ...preset,
+            ...apiC,
+          }
+        })
+        setCountries(activeList)
+      }
+    } catch (err) {
+      console.warn("Failed to fetch active countries, using defaults:", err.message)
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    fetchCountries()
+  }, [fetchCountries])
+
+  // Current active country object
+  const currentCountry =
+    countries.find((c) => c.code.toUpperCase() === selectedCountryCode.toUpperCase()) ||
+    countries.find((c) => c.isDefault) ||
+    DEFAULT_GCC_COUNTRIES[0]
+
+  const changeCountry = useCallback((countryCode) => {
+    if (!countryCode) return
+    const upperCode = String(countryCode).toUpperCase()
+    setSelectedCountryCode(upperCode)
+    localStorage.setItem("selected-country-code", upperCode)
+  }, [])
+
   // Browser location is only a convenience for choosing a supported country.
   // A user outside the supported countries must still see the default UAE store.
   useEffect(() => {
@@ -142,46 +183,6 @@ export const CurrencyProvider = ({ children }) => {
     }
   }, [countries, changeCountry])
 
-  // Fetch active countries from public API
-  const fetchCountries = useCallback(async () => {
-    try {
-      setLoading(true)
-      const res = await axios.get(`${config.API_URL}/api/countries/public`)
-      if (Array.isArray(res.data) && res.data.length > 0) {
-        // Only include countries active in backend API
-        const activeList = res.data.map((apiC) => {
-          const codeUpper = apiC.code?.toUpperCase()
-          const preset = ALL_PRESETS_MAP.get(codeUpper) || {}
-          return {
-            ...preset,
-            ...apiC,
-          }
-        })
-        setCountries(activeList)
-      }
-    } catch (err) {
-      console.warn("Failed to fetch active countries, using defaults:", err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    fetchCountries()
-  }, [fetchCountries])
-
-  // Current active country object
-  const currentCountry =
-    countries.find((c) => c.code.toUpperCase() === selectedCountryCode.toUpperCase()) ||
-    countries.find((c) => c.isDefault) ||
-    DEFAULT_GCC_COUNTRIES[0]
-
-  const changeCountry = useCallback((countryCode) => {
-    if (!countryCode) return
-    const upperCode = String(countryCode).toUpperCase()
-    setSelectedCountryCode(upperCode)
-    localStorage.setItem("selected-country-code", upperCode)
-  }, [])
 
   /**
    * Format price based on current country's currency and exchange rate.
