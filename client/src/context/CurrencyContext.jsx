@@ -138,9 +138,45 @@ export const CurrencyProvider = ({ children }) => {
     localStorage.setItem("selected-country-code", upperCode)
   }, [])
 
-  // Detect the browser location only from a user gesture. Chrome suppresses
-  // load-time geolocation prompts; an explicit click makes the native prompt
-  // reliable. Unsupported locations stay on the default UAE store and AED.
+  // Ask for browser location automatically on the first storefront visit.
+  // Unsupported locations stay on the default UAE store and AED currency.
+  useEffect(() => {
+    if (typeof navigator?.geolocation !== "function") return
+    if (localStorage.getItem("location-country-choice")) return
+
+    let cancelled = false
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const res = await axios.get("/api/geo", {
+            params: { lat: coords.latitude, lon: coords.longitude },
+            timeout: 8000,
+          })
+          const code = String(res.data?.countryCode || "").toUpperCase()
+          if (!code) return
+          localStorage.setItem("location-country-choice", code)
+          if (cancelled) return
+          const supported = countries.some(
+            (country) => country.code?.toUpperCase() === code,
+          )
+          if (supported) changeCountry(code)
+        } catch {
+          // Location remains optional; the current country stays selected.
+        }
+      },
+      () => {
+        // Denied, unavailable, or timed out: leave the current selection.
+      },
+      { timeout: 10000, maximumAge: 24 * 60 * 60 * 1000 },
+    )
+
+    return () => {
+      cancelled = true
+    }
+  }, [countries, changeCountry])
+
+  // Detect the browser location from a user gesture as a fallback. Unsupported
+  // locations stay on the default UAE store and AED currency.
   const requestBrowserLocation = useCallback(() => {
     if (typeof navigator?.geolocation !== "function") return Promise.reject(new Error("unsupported"))
     localStorage.setItem("location-country-choice", "pending")
