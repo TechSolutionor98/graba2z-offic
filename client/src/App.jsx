@@ -14,7 +14,6 @@ import { ReferralProvider } from "./context/ReferralContext"
 import { ThemeProvider } from "./context/ThemeContext"
 import SeasonalEffects from "./components/SeasonalEffects"
 import LoyaltyRewardDialog from "./components/LoyaltyRewardDialog"
-import LocationDetectionModal from "./components/LocationDetectionModal"
 
 // Import components
 import Layout from "./components/Layout"
@@ -226,7 +225,6 @@ function App() {
                 {/* Renders nothing unless the signed-in account is still on the
                     temporary password an admin set for it. */}
                 <SetPasswordPrompt />
-                <LocationDetectionModal />
                 <div className="App">
                   <Suspense fallback={lazyFallback}>
                   <Routes>

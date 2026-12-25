@@ -138,8 +138,43 @@ export const CurrencyProvider = ({ children }) => {
     localStorage.setItem("selected-country-code", upperCode)
   }, [])
 
-  // Location detection is user-initiated in LocationDetectionModal.
-  // Unsupported locations stay on the default UAE store and AED currency.
+  // Browser-native location detection. Unsupported locations stay on the
+  // default UAE store and AED currency.
+  useEffect(() => {
+    if (typeof navigator?.geolocation !== "function") return
+    if (localStorage.getItem("location-country-choice")) return
+
+    let cancelled = false
+    navigator.geolocation.getCurrentPosition(
+      async ({ coords }) => {
+        try {
+          const res = await axios.get("/api/geo", {
+            params: { lat: coords.latitude, lon: coords.longitude },
+            timeout: 8000,
+          })
+          const code = String(res.data?.countryCode || "").toUpperCase()
+          if (!code) return
+          localStorage.setItem("location-country-choice", code)
+          if (cancelled) return
+          const supported = countries.some(
+            (country) => country.code?.toUpperCase() === code,
+          )
+          if (supported) changeCountry(code)
+        } catch {
+          // Location remains optional; the current country stays selected.
+        }
+      },
+      () => {
+        // Denied, unavailable, or timed out: leave the current selection.
+      },
+      { timeout: 8000, maximumAge: 24 * 60 * 60 * 1000 },
+    )
+
+    return () => {
+      cancelled = true
+    }
+  }, [countries, changeCountry])
+
 
   /**
    * Format price based on current country's currency and exchange rate.
