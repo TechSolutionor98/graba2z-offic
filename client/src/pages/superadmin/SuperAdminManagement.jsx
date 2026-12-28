@@ -614,6 +614,7 @@ const PermissionsModal = ({ admin, permissionsList, onClose, onSave, saving }) =
     ],
     "Product Management": [
       { key: "products", label: "Products (List, Add, Edit, Delete)" },
+      { key: "inventory", label: "Inventory & Stock" },
       { key: "categories", label: "Categories" },
       { key: "subcategories", label: "Sub Categories (All Levels)" },
       { key: "brands", label: "Brands" },

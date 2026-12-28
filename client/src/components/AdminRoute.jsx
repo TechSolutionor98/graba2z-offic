@@ -7,7 +7,7 @@ import { useAuth } from "../context/AuthContext"
 const routePermissions = {
   "/admin/dashboard": "dashboard",
   "/admin/products": "products",
-  "/admin/inventory": "products",
+  "/admin/inventory": "inventory",
   "/admin/products/add": "products",
   "/admin/products/bulk-add": "products",
   "/admin/categories": "categories",
@@ -101,6 +101,7 @@ const getRequiredPermission = (pathname) => {
 const permissionDefaultRoutes = {
   dashboard: "/admin/dashboard",
   products: "/admin/products",
+  inventory: "/admin/inventory/store-stats",
   categories: "/admin/categories",
   subcategories: "/admin/subcategories",
   brands: "/admin/brands",
@@ -140,7 +141,7 @@ const permissionDefaultRoutes = {
 const getFirstPermittedRoute = (hasPermission) => {
   // Check permissions in priority order
   const permissionOrder = [
-    "dashboard", "products", "categories", "subcategories", "brands",
+    "dashboard", "products", "inventory", "categories", "subcategories", "brands",
     "orders", "users", "reviews", "blogs", "banners", "homeSections",
     "offerPages", "gamingZone", "coupons", "deliveryCharges", "settings",
     "emailTemplates", "newsletter", "pushNotifications", "whatsapp", "requestCallbacks", "notifyMe", "bulkPurchase",

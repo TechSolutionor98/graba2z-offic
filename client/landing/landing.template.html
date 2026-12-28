@@ -81,6 +81,11 @@
       .panel{width:100%;max-width:1024px;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none;text-align:center}
       h1{font-size:24px;line-height:1.25;font-weight:700;letter-spacing:-.02em;margin-bottom:6px}
       .sub{color:#d1d5db;font-size:16px;font-weight:500;margin-bottom:18px}
+      /* The "we do not deliver here" note. Hidden until a location answer says
+         so, then it replaces the subtitle's job of explaining the choice. */
+      .detect{color:#fcd34d;font-size:13px;line-height:1.5;margin:-8px 0 14px}
+      /* The UAE card, marked when the visitor's country is not one we serve. */
+      .card[data-hinted]{border-color:#a3e635;background:rgba(163,230,53,.14)}
       .row-wrap{position:relative;display:flex;align-items:center;width:100%}
       /* Every country is shown at once: two columns on mobile, three from 768px up. */
       .row{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;padding:8px 0;width:100%}
@@ -158,6 +163,15 @@
       <section class="panel">
         <h1>Grab your ultimate Tech products all in one place</h1>
         <p class="sub">Select your country to start shopping</p>
+
+        <!-- Shown only when the browser's location answer is a country we do not
+             serve: the chooser stays, with UAE highlighted because that is the
+             storefront they will get. -->
+        <p class="detect" id="detect" hidden>
+          <span id="detect-note" hidden>
+            We do not deliver to your country yet, so the UAE store is shown.
+          </span>
+        </p>
 
         <div class="row-wrap">
           <div class="row" id="row">
@@ -242,6 +256,121 @@
             /* Private mode or storage blocked: the storefront opens with its default country. */
           }
         })
+
+        // Its own function scope: the early returns below must not skip the
+        // marketing tags that follow.
+        ;(function () {
+          // ---------------------------------------------------------------
+          // Location detection.
+          //
+          // The country chooser is the first page a new visitor sees, so the
+          // browser's own "Allow location?" prompt belongs here. Two rules shape
+          // it:
+          //
+          //   The prompt cannot be raised on load. Browsers only show it in
+          //   response to a user gesture, and a cold getCurrentPosition() is
+          //   silently ignored -- so this waits for the first tap or keypress.
+          //
+          //   The answer decides where the visitor lands. An allowed visitor whose
+          //   country we serve is sent straight to that country's storefront;
+          //   blocked, or a country we do not serve, leaves them here. Their own
+          //   tap on a card always wins, because navigating starts a fresh page
+          //   load that drops the pending lookup.
+          // ---------------------------------------------------------------
+          if (!navigator.geolocation || !navigator.geolocation.getCurrentPosition) return
+
+          var asked = false
+
+          try {
+            // Asked and answered on an earlier visit: never ask again.
+            if (window.localStorage.getItem("location-country-choice")) return
+          } catch (e) {
+            /* Storage blocked: ask, and simply not remember the answer. */
+          }
+
+          function remember(code) {
+            try {
+              window.localStorage.setItem("location-country-choice", code)
+            } catch (e) {
+              /* Private mode: the answer stands for this visit only. */
+            }
+          }
+
+          // Outside the storefronts we serve. The chooser stays up and the UAE
+          // card is highlighted, since that is the store they will be shown.
+          function showUnsupported() {
+            var panel = document.getElementById("detect")
+            if (!panel) return
+            panel.hidden = false
+            var note = document.getElementById("detect-note")
+            if (note) note.hidden = false
+            var cards = document.querySelectorAll("a.card[data-country]")
+            for (var i = 0; i < cards.length; i++) {
+              if (cards[i].getAttribute("data-country") === "AE") {
+                cards[i].setAttribute("data-hinted", "true")
+              }
+            }
+          }
+
+          function ask() {
+            if (asked) return
+            asked = true
+            navigator.geolocation.getCurrentPosition(
+              function (position) {
+                var query = "lat=" + position.coords.latitude + "&lon=" + position.coords.longitude
+                fetch("/api/geo?" + query, { headers: { accept: "application/json" } })
+                  .then(function (response) {
+                    return response.ok ? response.json() : null
+                  })
+                  .then(function (data) {
+                    var code = String((data && data.countryCode) || "").toUpperCase()
+                    if (!code) return
+                    remember(code)
+                    var card = document.querySelector('a.card[data-country="' + code + '"]')
+                    if (card) {
+                      // A country we serve: "Allow" lands them on its storefront.
+                      // The storefront URL is /ae-en for every country -- the
+                      // country itself lives in selected-country-code, which a
+                      // card tap sets in the handler above. Setting it here too
+                      // is what makes the store open THIS country's prices
+                      // rather than the default UAE ones.
+                      try {
+                        window.localStorage.setItem("selected-country-code", code)
+                        window.localStorage.setItem("preferred-language", "en")
+                      } catch (e) {
+                        /* Storage blocked: the store opens on its default country. */
+                      }
+                      window.location.href = card.getAttribute("href")
+                    } else {
+                      showUnsupported()
+                    }
+                  })
+                  .catch(function () {
+                    /* Lookup failed: the chooser is still perfectly usable. */
+                  })
+              },
+              function () {
+                // Blocked or dismissed: remember it, so it is asked only once.
+                remember("denied")
+              },
+              { timeout: 10000, maximumAge: 24 * 60 * 60 * 1000 }
+            )
+          }
+
+          // pointerdown / keydown / touchstart are user activation; scroll is not,
+          // so including it would spend the one ask on a gesture that cannot
+          // raise the prompt.
+          var gestures = ["pointerdown", "keydown", "touchstart"]
+          function onGesture() {
+            gestures.forEach(function (name) {
+              window.removeEventListener(name, onGesture)
+            })
+            ask()
+          }
+          gestures.forEach(function (name) {
+            window.addEventListener(name, onGesture, { once: true, passive: true })
+          })
+        })()
 
         // Marketing and analytics tags load only after the visitor does
         // something. Until then the page has nothing to do but be visible.

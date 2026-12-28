@@ -582,7 +582,7 @@ const AdminSidebar = () => {
       title: "Inventory",
       icon: Boxes,
       dropdown: "inventory",
-      permission: "products",
+      permission: "inventory",
       items: [
         { title: "Store Stats", path: "/admin/inventory/store-stats" },
         { title: "Create Labels", path: "/admin/inventory/create-labels" },
