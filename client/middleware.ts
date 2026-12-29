@@ -366,18 +366,26 @@ function resolveTarget(from, map, depth) {
   return resolveTarget(entry.to, map, depth - 1)
 }
 
-export async function middleware(request) {
-  const { pathname, search } = request.nextUrl
+async function middleware(request) {
+  // Parse from the standard Request URL. request.nextUrl only exists inside
+  // Next.js; this is a Vite app, so the middleware must not depend on it.
+  const requestUrl = new URL(request.url)
+  const pathname = requestUrl.pathname
+  const search = requestUrl.search
   const normalized = normalizePath(pathname)
+
+  const redirectTo = (targetPath, status = 301) => {
+    const url = new URL(request.url)
+    url.pathname = targetPath
+    url.search = search
+    return Response.redirect(url.toString(), status)
+  }
 
   // 1) Static map: exact hit wins. These are hand-reviewed SEO URLs, so no
   //    fuzzy matching, no prefix guessing.
   const staticTo = STATIC_REDIRECTS[normalized]
   if (staticTo) {
-    const url = request.nextUrl.clone()
-    url.pathname = staticTo
-    url.search = search
-    return Response.redirect(url.toString(), 301)
+    return redirectTo(staticTo, 301)
   }
 
   // 1b) Locale-prefixed legacy slugs. A blog slug is locale-neutral, so the
@@ -391,23 +399,17 @@ export async function middleware(request) {
       continue
     }
     if (rule.to) {
-      const url = request.nextUrl.clone()
-      url.pathname = rule.to
-      url.search = search
-      return Response.redirect(url.toString(), 301)
+      return redirectTo(rule.to, 301)
     }
     // Blog rewrite: /ae-en/blogs/<slug> -> /blogs/<slug> (or the legacy target)
     const slug = normalized.slice(rule.prefix.length).replace(/^\/+|\/+$/g, "")
     const target = LEGACY_BLOG_TARGETS[slug] || `/blogs/${slug}`
-    const url = request.nextUrl.clone()
-    url.pathname = target
-    url.search = search
-    return Response.redirect(url.toString(), 301)
+    return redirectTo(target, 301)
   }
 
   // 2) Admin-managed redirects. Skip the API's own routes, uploaded files and
   //    Vercel functions -- none of them are redirect sources, and fetching the
-    //    list for every asset request would be waste.
+  //    list for every asset request would be waste.
   if (
     normalized.startsWith("/api/") ||
     normalized.startsWith("/uploads/") ||
@@ -418,28 +420,23 @@ export async function middleware(request) {
     normalized.startsWith("/grabianssuperadmin") ||
     normalized === "/health"
   ) {
-    return new Response(null, { status: 200 })
+    return undefined
   }
 
   const map = await getDbRedirects(request)
   const hit = map.get(normalized)
   if (hit) {
     const final = resolveTarget(normalized, map, 1)
-    const url = request.nextUrl.clone()
-    url.pathname = final.to
-    url.search = search
     const status = final.type === "302" ? 302 : 301
-    return Response.redirect(url.toString(), status)
+    return redirectTo(final.to, status)
   }
 
-  return new Response(null, { status: 200 })
+  return undefined
 }
 
+export default middleware
+
 export const config = {
-  // Node.js runtime: this middleware fetches the admin redirect list over
-  // HTTPS, which the Node runtime handles without the edge's subrequest
-  // limits, and it silences Vercel's deprecated-edge-runtime warning.
-  runtime: "nodejs",
   matcher: [
     // Everything except static asset files. The negative lookahead keeps
     // images, fonts and hashed bundles out of the middleware entirely.
