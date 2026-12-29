@@ -18,8 +18,6 @@
 // The API's RedirectHandler already has a sessionStorage guard for loops it
 // created; this file cannot see that, so it simply refuses to chain twice.
 
-import { NextResponse } from "next/server"
-
 const STATIC_REDIRECTS = {
   // --- accessories -> accessories (both locales + bare) ---
   "/ae-ar/product-category/accessories-components": "/ae-ar/product-category/accessories",
@@ -420,7 +418,7 @@ export async function middleware(request) {
     normalized.startsWith("/grabianssuperadmin") ||
     normalized === "/health"
   ) {
-    return NextResponse.next()
+    return new Response(null, { status: 200 })
   }
 
   const map = await getDbRedirects(request)
@@ -434,10 +432,14 @@ export async function middleware(request) {
     return Response.redirect(url.toString(), status)
   }
 
-  return NextResponse.next()
+  return new Response(null, { status: 200 })
 }
 
 export const config = {
+  // Node.js runtime: this middleware fetches the admin redirect list over
+  // HTTPS, which the Node runtime handles without the edge's subrequest
+  // limits, and it silences Vercel's deprecated-edge-runtime warning.
+  runtime: "nodejs",
   matcher: [
     // Everything except static asset files. The negative lookahead keeps
     // images, fonts and hashed bundles out of the middleware entirely.
