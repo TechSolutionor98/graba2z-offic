@@ -128,7 +128,14 @@ const BlogPost = () => {
       if (!slug) throw new Error("Blog not found")
       // Encoded as one segment: the API route is /slug/:slug, and the slashes in
       // a nested slug would otherwise be read as extra path segments (404).
-      const response = await axios.get(`${API_BASE_URL}/api/blogs/slug/${encodeURIComponent(slug)}`)
+      // A logged-in admin gets ?preview=1 so a draft opens for review; everyone
+      // else gets only published posts.
+      const adminToken = localStorage.getItem("adminToken")
+      const preview = adminToken ? "?preview=1" : ""
+      const response = await axios.get(
+        `${API_BASE_URL}/api/blogs/slug/${encodeURIComponent(slug)}${preview}`,
+        adminToken ? { headers: { Authorization: `Bearer ${adminToken}` } } : {},
+      )
       setBlog(response.data)
     } catch (error) {
       console.error("Error fetching blog:", error)
