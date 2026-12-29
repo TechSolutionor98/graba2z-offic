@@ -8,6 +8,7 @@ import Modal from "react-modal"
 import { Trash2, Edit2, Plus, Search, X } from "lucide-react"
 import config from "../../config/config"
 import { getSeoUnlockTokenIfValid, isSeoUnlockTokenValid } from "../../utils/seoUnlock"
+import { EdgeStatusBanner, RedirectTester } from "../../components/admin/EdgeRedirectTools"
 
 // Set app element for react-modal accessibility
 if (typeof window !== 'undefined') {
@@ -138,12 +139,12 @@ const AdminSEOSettings = () => {
           axiosConfig,
         )
         setRedirects(redirects.map((r) => (r._id === response.data._id ? response.data : r)))
-        showToast("Redirect updated successfully", "success")
+        showToast("Redirect updated. It goes live at the edge within 5 minutes.", "success")
       } else {
         // Create new redirect
         const response = await axios.post(`${config.API_URL}/api/redirects`, normalizedData, axiosConfig)
         setRedirects([response.data, ...redirects])
-        showToast("Redirect added successfully", "success")
+        showToast("Redirect added. It goes live at the edge within 5 minutes.", "success")
       }
 
       // Reset form
@@ -195,7 +196,7 @@ const AdminSEOSettings = () => {
         },
       })
       setRedirects(redirects.filter((r) => r._id !== id))
-      showToast("Redirect deleted successfully", "success")
+      showToast("Redirect deleted. The edge stops serving it within 5 minutes.", "success")
     } catch (error) {
       console.error("Error deleting redirect:", error)
       showToast("Failed to delete redirect", "error")
@@ -241,6 +242,9 @@ const AdminSEOSettings = () => {
             {!isSeoUnlocked && (
               <p className="text-amber-700 text-sm mt-2">SEO is locked. Use Unlock Potential from sidebar.</p>
             )}
+            <p className="text-gray-500 text-xs mt-1">
+              Saved rules are served as real 301/302 responses by the edge middleware — no JavaScript redirect.
+            </p>
           </div>
           <button
             onClick={() => setShowModal(true)}
@@ -251,6 +255,9 @@ const AdminSEOSettings = () => {
             Add Redirect
           </button>
         </div>
+
+        <EdgeStatusBanner />
+        <RedirectTester />
 
         {/* Filters */}
         <div className="bg-white rounded-lg shadow mb-6 p-4">

@@ -5,6 +5,8 @@ import { useToast } from "../../context/ToastContext"
 import AdminSidebar from "../../components/admin/AdminSidebar"
 import { Plus, Search, Edit, Trash2, ExternalLink, CornerDownRight, X, Check, AlertTriangle } from "lucide-react"
 import { redirectsAPI } from "../../services/api"
+import { EdgeStatusBanner, RedirectTester } from "../../components/admin/EdgeRedirectTools"
+import useEdgeRedirects from "../../hooks/useEdgeRedirects"
 
 // A redirect is two strings and a status, so the whole thing -- list, create,
 // edit, delete -- lives on one screen. Sending the admin to a separate page to
@@ -27,6 +29,7 @@ const AdminRedirects = () => {
   const [form, setForm] = useState(null) // null = closed, object = open
   const [saving, setSaving] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(null)
+  const { edgeLagNote } = useEdgeRedirects()
 
   const load = async () => {
     setLoading(true)
@@ -102,10 +105,10 @@ const AdminRedirects = () => {
     try {
       if (form._id) {
         await redirectsAPI.update(form._id, payload)
-        showToast("Redirect updated", "success")
+        showToast("Redirect updated. It goes live at the edge within 5 minutes.", "success")
       } else {
         await redirectsAPI.create(payload)
-        showToast("Redirect created", "success")
+        showToast("Redirect created. It goes live at the edge within 5 minutes.", "success")
       }
       setForm(null)
       await load()
@@ -119,7 +122,7 @@ const AdminRedirects = () => {
   const remove = async (row) => {
     try {
       await redirectsAPI.delete(row._id)
-      showToast("Redirect deleted", "success")
+      showToast("Redirect deleted. The edge stops serving it within 5 minutes.", "success")
       setConfirmDelete(null)
       await load()
     } catch (error) {
@@ -146,7 +149,8 @@ const AdminRedirects = () => {
               <h1 className="text-3xl font-bold text-gray-900">Redirects</h1>
               <p className="text-gray-600 mt-2">
                 Send an address that no longer exists to one that does — so a deleted blog or a renamed product keeps
-                working for anyone holding the old link.
+                working for anyone holding the old link. Every rule here answers with a real 301/302 from the server,
+                not JavaScript.
               </p>
             </div>
             <button
@@ -157,6 +161,9 @@ const AdminRedirects = () => {
               Add Redirect
             </button>
           </div>
+
+          <EdgeStatusBanner />
+          <RedirectTester />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
             {[
@@ -295,7 +302,7 @@ const AdminRedirects = () => {
 
           {filtered.length > 0 && (
             <p className="text-xs text-gray-500 mt-4">
-              Showing {filtered.length} of {redirects.length}
+              Showing {filtered.length} of {redirects.length}. {edgeLagNote()}
             </p>
           )}
         </div>

@@ -1,7 +1,7 @@
 import { lazyWithRetry } from "./utils/lazyWithRetry"
 import UnsubscribePage from "./pages/UnsubscribePage"
 import { lazy, Suspense } from "react"
-import { BrowserRouter as Router, Routes, Route, Navigate, useParams } from "react-router-dom"
+import { BrowserRouter as Router, Routes, Route, useParams } from "react-router-dom"
 import { AuthProvider } from "./context/AuthContext"
 import SetPasswordPrompt from "./components/SetPasswordPrompt"
 import { CartProvider } from "./context/CartContext"
@@ -21,7 +21,6 @@ import ProtectedRoute from "./components/ProtectedRoute"
 import EmailPreferences from "./pages/EmailPreferences"
 import ScrollToTop from "./components/ScrollToTop"
 import DisableNumberInputScroll from "./components/DisableNumberInputScroll"
-import RedirectHandler from "./components/RedirectHandler"
 import ReturnPathTracker from "./components/ReturnPathTracker"
 import ReferralLinkCatcher from "./components/ReferralLinkCatcher"
 
@@ -109,49 +108,21 @@ function RouteCanonical() {
 // every country prefix. A separate "blogs" route cannot sit beside "blogs/*"
 // either -- inside the "/:countryLang/*" parent the router ranks the longer
 // pattern first, and the list would open as a missing post.
+//
+// Legacy blog slugs (car-accessories-uae-..., the two -laptops- ones) used to
+// be redirected in React. They now answer 301 at the edge
+// (client/middleware.ts), so this component only ever sees real posts.
 function BlogRoute() {
   const params = useParams()
-  const location = useLocation()
   const slug = String(params["*"] || "").replace(/^\/+|\/+$/g, "")
-  const legacyBlogTargets = {
-    "car-accessories-uae-interior-electronics-upgrades": "/blogs",
-    "gaming-laptops-16gb-ram-in-uae-best-performance-at-grabatoz": "/blogs/best-gaming-laptops-in-2500-to-5000-aed",
-    "personal-laptops-in-uae-best-laptops-for-everyday-use": "/blogs/consumer-electronics/laptops",
-  }
-  const legacyTarget = legacyBlogTargets[slug]
-  if (legacyTarget) {
-    return <Navigate to={legacyTarget + location.search + location.hash} replace />
-  }
   return slug ? <BlogPost /> : <BlogList />
 }
 
 // Blog posts are country- and language-neutral: /blogs/<slug>, no /ae-en in
-// front. Anything still pointing at the old prefixed URL -- an indexed page, a
-// shared link, a bookmark -- lands here and is sent to the clean one.
-function BlogRedirect() {
-  const params = useParams()
-  const location = useLocation()
-  const slug = String(params["*"] || "").replace(/^\/+|\/+$/g, "")
-  const target = slug ? `/blogs/${slug}` : "/blogs"
-  return <Navigate to={`${target}${location.search}${location.hash}`} replace />
-}
+// front. The edge middleware (client/middleware.ts) sends old prefixed or
+// legacy-slug blog URLs straight to the clean address with a 301, so no
+// client-side BlogRedirect is needed any more.
 
-function StorefrontAlias({ to }) {
-  const location = useLocation()
-  const match = location.pathname.match(/^\/[a-z]{2}-(en|ar)(?=\/|$)/i)
-  const locale = match ? "ae-" + match[1].toLowerCase() : "ae-en"
-  const target = "/" + locale + "/" + String(to).replace(/^\/+/, "")
-  return <Navigate to={target + location.search + location.hash} replace />
-}
-
-function RootRedirect() {
-  const hasCountry = typeof window !== "undefined" && localStorage.getItem("selected-country-code")
-  const savedLang = typeof window !== "undefined" && localStorage.getItem("preferred-language")
-  if (!hasCountry) {
-    return <Navigate to="/select-country" replace />
-  }
-  return <Navigate to={savedLang === "ar" ? "/ae-ar" : "/ae-en"} replace />
-}
 
 function CountryLangLayout({ lazyFallback }) {
   const { countryLang } = useParams()
@@ -221,7 +192,9 @@ function App() {
                 <LoyaltyRewardDialog />
                 <ReturnPathTracker />
                 <ReferralLinkCatcher />
-                <RedirectHandler />
+                {/* Redirects now answer at the edge (client/middleware.ts) with a
+                    real 301/302 before this bundle loads. Keeping the JS fallback
+                    running too would double-redirect and slow every page. */}
                 {/* Renders nothing unless the signed-in account is still on the
                     temporary password an admin set for it. */}
                 <SetPasswordPrompt />
@@ -339,7 +312,6 @@ function App() {
                       element={<Shop />}
                     />
                     <Route path="product/:slug" element={<ProductDetails />} />
-                    <Route path="product/lenovo-loq-15irx10-24gb-512gb-rtx5060" element={<StorefrontAlias to="product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop" />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
@@ -349,7 +321,6 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs/*" element={<BlogRedirect />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />
@@ -365,7 +336,6 @@ function App() {
                     <Route path="forgot-password" element={<ForgotPassword />} />
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
-                    <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
                     <Route path="grabian-points-terms" element={<GrabianPointsTerms />} />
@@ -449,7 +419,6 @@ function App() {
                       element={<Shop />}
                     />
                     <Route path="product/:slug" element={<ProductDetails />} />
-                    <Route path="product/lenovo-loq-15irx10-24gb-512gb-rtx5060" element={<StorefrontAlias to="product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop" />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
@@ -459,7 +428,6 @@ function App() {
                     <Route path="unsubscribe/:token" element={<UnsubscribePage mode="unsubscribe" />} />
                     <Route path="resubscribe/:token" element={<UnsubscribePage mode="resubscribe" />} />
                     <Route path="about" element={<About />} />
-                    <Route path="blogs/*" element={<BlogRedirect />} />
                     <Route path="privacy-policy" element={<PrivacyAndPolicy />} />
                     <Route path="privacy-policy-arabic" element={<ArabicContent />} />
                     <Route path="disclaimer-policy" element={<DisclaimerPolicy />} />
@@ -475,7 +443,6 @@ function App() {
                     <Route path="forgot-password" element={<ForgotPassword />} />
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
-                    <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
                     <Route path="grabian-points-terms" element={<GrabianPointsTerms />} />
@@ -558,7 +525,6 @@ function App() {
                       element={<Shop />}
                     />
                     <Route path="product/:slug" element={<ProductDetails />} />
-                    <Route path="product/lenovo-loq-15irx10-24gb-512gb-rtx5060" element={<StorefrontAlias to="product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop" />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="login" element={<Login />} />
                     <Route path="register" element={<Register />} />
@@ -584,7 +550,6 @@ function App() {
                     <Route path="forgot-password" element={<ForgotPassword />} />
                     <Route path="reset-password" element={<ResetPassword />} />
                     <Route path="green-friday-promotional" element={<PromotionalPage />} />
-                    <Route path="hi-fi-home-audio" element={<StorefrontAlias to="product-category/electronics-home/speakers" />} />
                     <Route path="voucher-terms" element={<VoucherTerms />} />
                     <Route path="referral-program-terms" element={<ReferralProgramTerms />} />
                     <Route path="grabian-points-terms" element={<GrabianPointsTerms />} />
