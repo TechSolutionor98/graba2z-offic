@@ -5,7 +5,7 @@
     "redirects": [
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/:page(refund-return|cookies-policy|terms-conditions|privacy-policy|privacy-policy-arabic|disclaimer-policy|track-order|voucher-terms|delivery-terms|referral-program-terms|grabian-points-terms|about|contact)",
-            "destination": "/:page?__locale=:locale",
+            "destination": "/:page",
             "permanent": true
         },
         {
@@ -20,12 +20,12 @@
         },
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/terms",
-            "destination": "/terms-conditions?__locale=:locale",
+            "destination": "/terms-conditions",
             "permanent": true
         },
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/privacy",
-            "destination": "/privacy-policy?__locale=:locale",
+            "destination": "/privacy-policy",
             "permanent": true
         },
         {
@@ -35,12 +35,12 @@
         },
         {
             "source": "/:locale([a-z]{2}-en)/hi-fi-home-audio",
-            "destination": "/ae-en/product-category/electronics-home/speakers?__locale=:locale",
+            "destination": "/ae-en/product-category/electronics-home/speakers",
             "permanent": true
         },
         {
             "source": "/:locale([a-z]{2}-ar)/hi-fi-home-audio",
-            "destination": "/ae-ar/product-category/electronics-home/speakers?__locale=:locale",
+            "destination": "/ae-ar/product-category/electronics-home/speakers",
             "permanent": true
         },
         {
@@ -50,12 +50,12 @@
         },
         {
             "source": "/:locale([a-z]{2}-en)/product/lenovo-loq-15irx10-24gb-512gb-rtx5060",
-            "destination": "/ae-en/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop?__locale=:locale",
+            "destination": "/ae-en/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop",
             "permanent": true
         },
         {
             "source": "/:locale([a-z]{2}-ar)/product/lenovo-loq-15irx10-24gb-512gb-rtx5060",
-            "destination": "/ae-ar/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop?__locale=:locale",
+            "destination": "/ae-ar/product/lenovo-loq-15irx10-luna-grey-intel-i7-13700hx-rtx-5060-laptop",
             "permanent": true
         },
         {
@@ -75,22 +75,22 @@
         },
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs",
-            "destination": "/blogs?__locale=:locale",
+            "destination": "/blogs",
             "permanent": true
         },
         {
             "source": "/:locale([a-z]{2}-(?:en|ar))/blogs/:path*",
-            "destination": "/blogs/:path*?__locale=:locale",
+            "destination": "/blogs/:path*",
             "permanent": true
         },
         {
             "source": "/:locale((?!ae-en)[a-z]{2}-en)/:path*",
-            "destination": "/ae-en/:path*?__locale=:locale",
+            "destination": "/ae-en/:path*",
             "permanent": true
         },
         {
             "source": "/:locale((?!ae-ar)[a-z]{2}-ar)/:path*",
-            "destination": "/ae-ar/:path*?__locale=:locale",
+            "destination": "/ae-ar/:path*",
             "permanent": true
         }
     ],

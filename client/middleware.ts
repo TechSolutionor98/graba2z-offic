@@ -367,12 +367,30 @@ function resolveTarget(from, map, depth) {
 }
 
 async function middleware(request) {
+  // The head injection below fetches /app.html from this same deployment. That
+  // request must fall through untouched or the middleware would call itself
+  // forever. Marked with a header the browser never sends.
+  if (request.headers.get("x-seo-shell")) return undefined
+
   // Parse from the standard Request URL. request.nextUrl only exists inside
   // Next.js; this is a Vite app, so the middleware must not depend on it.
   const requestUrl = new URL(request.url)
   const pathname = requestUrl.pathname
   const search = requestUrl.search
   const normalized = normalizePath(pathname)
+
+  // 0) Legacy locale param. Older Vercel rules appended ?__locale=<xx-en> and
+  //    the app stripped it in JavaScript after React booted. A crawler that
+  //    read the raw HTML never saw the clean URL, so the param stayed in the
+  //    indexed address. Drop it at the edge instead: the app still reads the
+  //    locale from the path prefix and from localStorage, and any other query
+  //    parameters are preserved.
+  if (requestUrl.searchParams.has("__locale")) {
+    const clean = new URL(request.url)
+    clean.searchParams.delete("__locale")
+    if (!clean.search) clean.search = ""
+    return Response.redirect(clean.toString(), 301)
+  }
 
   const redirectTo = (targetPath, status = 301) => {
     const url = new URL(request.url)
@@ -431,7 +449,160 @@ async function middleware(request) {
     return redirectTo(final.to, status)
   }
 
-  return undefined
+  return await injectSeoHead(request, normalized)
+}
+
+// ---------------------------------------------------------------------------
+// Head injection for crawlers that do not run JavaScript
+//
+// app.html ships no <link rel="canonical"> and no hreflang. Both are written by
+// react-helmet-async, which only runs after React boots -- so a crawler reading
+// the raw HTML sees neither. That is the same defect the legacy ?__locale param
+// had: the address bar looked right only because JavaScript had already
+// rewritten it.
+//
+// The shell is fetched once, cached for the life of the isolate, and the tags
+// are spliced in before </head>. React still boots and replaces the canonical
+// with its own (the marker data-rh="true" tells Helmet to swap, not duplicate);
+// the hreflang alternates stay, since Helmet does not manage them.
+// ---------------------------------------------------------------------------
+
+const SEO_SITE = "https://www.grabatoz.ae"
+
+// Pages served at one address for every country and language.
+const SHARED_PAGES = new Set([
+  "/about",
+  "/contact",
+  "/refund-return",
+  "/cookies-policy",
+  "/terms-conditions",
+  "/privacy-policy",
+  "/privacy-policy-arabic",
+  "/disclaimer-policy",
+  "/track-order",
+  "/voucher-terms",
+  "/delivery-terms",
+  "/referral-program-terms",
+  "/grabian-points-terms",
+])
+
+const escapeAttr = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+
+// Which address this path should be indexed under.
+const canonicalPathFor = (pathname) => {
+  let p = pathname || "/"
+  if (p.length > 1 && p.endsWith("/")) p = p.slice(0, -1)
+  if (p === "/") return "/ae-en"
+
+  const match = p.match(/^\/([a-z]{2})-(en|ar)(\/.*)?$/i)
+  const lang = match ? match[2].toLowerCase() : null
+  const rest = match ? match[3] || "" : p
+
+  // Blogs are language-neutral: one post, one URL.
+  if (rest === "/blogs" || rest.startsWith("/blogs/")) return rest
+  if (SHARED_PAGES.has(rest)) return rest
+
+  // Everything else lives under the AE locale prefix, which is what the app
+  // rewrites to on the client anyway.
+  return `/ae-${lang || "en"}${rest}`
+}
+
+// Pages this middleware must not answer for: the API, the product rewrite, the
+// 410 rewrites and anything with a file extension.
+const SKIP_SEO_HEAD = (p) =>
+  p.startsWith("/api/") ||
+  p.startsWith("/uploads/") ||
+  p.startsWith("/_next/") ||
+  p.startsWith("/assets/") ||
+  p.startsWith("/admin") ||
+  p.startsWith("/grabiansadmin") ||
+  p.startsWith("/superadmin") ||
+  p.startsWith("/grabianssuperadmin") ||
+  p === "/health" ||
+  p === "/robots.txt" ||
+  p === "/robot.txt" ||
+  p === "/llms.txt" ||
+  p === "/sitemap.xml" ||
+  p.includes("/product/") ||
+  p.includes("backtoschool-acer-professional") ||
+  /\.[a-z0-9]+$/i.test(p)
+
+let seoShell = null
+let seoShellPromise = null
+
+async function readSeoShell(origin) {
+  if (seoShell) return seoShell
+  if (!seoShellPromise) {
+    seoShellPromise = (async () => {
+      try {
+        const res = await fetch(new URL("/app.html", origin), {
+          headers: { "x-seo-shell": "1", accept: "text/html" },
+        })
+        if (!res.ok) return null
+        const html = await res.text()
+        if (!html || !html.includes("</head>")) return null
+        seoShell = html
+        return html
+      } catch {
+        return null
+      } finally {
+        seoShellPromise = null
+      }
+    })()
+  }
+  return seoShellPromise
+}
+
+async function injectSeoHead(request, normalizedPath) {
+  if (SKIP_SEO_HEAD(normalizedPath)) return undefined
+
+  const requestUrl = new URL(request.url)
+  const html = await readSeoShell(requestUrl.origin)
+  if (!html) return undefined
+
+  const canonical = canonicalPathFor(normalizedPath)
+  const absolute = (p) => escapeAttr(`${SEO_SITE}${p}`)
+
+  // Marked data-rh="true" so react-helmet-async swaps it for its own rather
+  // than leaving the page with two canonicals.
+  const tags = [
+    `<link data-rh="true" rel="canonical" href="${absolute(canonical)}" />`,
+  ]
+
+  // Blogs are language-neutral and shared pages have one URL, so neither gets
+  // an alternate -- only the pages that genuinely exist per language do.
+  const languageNeutral =
+    canonical === "/blogs" ||
+    canonical.startsWith("/blogs/") ||
+    SHARED_PAGES.has(canonical)
+
+  if (!languageNeutral) {
+    const rest = canonical.replace(/^\/ae-(en|ar)/, "")
+    tags.push(
+      `<link rel="alternate" hreflang="en" href="${absolute(`/ae-en${rest}`)}" />`,
+      `<link rel="alternate" hreflang="ar" href="${absolute(`/ae-ar${rest}`)}" />`,
+      `<link rel="alternate" hreflang="x-default" href="${absolute(`/ae-en${rest}`)}" />`,
+    )
+  }
+
+  const injected = html.replace(
+    "</head>",
+    `    ${tags.join("\n    ")}\n  </head>`,
+  )
+
+  return new Response(injected, {
+    status: 200,
+    headers: {
+      "content-type": "text/html; charset=utf-8",
+      "cache-control": "public, max-age=0, must-revalidate",
+      "permissions-policy": "geolocation=(self)",
+    },
+  })
 }
 
 export default middleware
