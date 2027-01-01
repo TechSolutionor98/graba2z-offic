@@ -108,6 +108,18 @@
             "destination": "/api/410"
         },
         {
+            "source": "/ae-en/backtoschool-acer-gaming",
+            "destination": "/api/410"
+        },
+        {
+            "source": "/ae-ar/backtoschool-acer-gaming",
+            "destination": "/api/410"
+        },
+        {
+            "source": "/backtoschool-acer-gaming",
+            "destination": "/api/410"
+        },
+        {
             "source": "/ae-en/robots.txt",
             "destination": "/robots.txt"
         },

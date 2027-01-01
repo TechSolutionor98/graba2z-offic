@@ -576,6 +576,7 @@ const SKIP_SEO_HEAD = (p) =>
   p === "/sitemap.xml" ||
   p.includes("/product/") ||
   p.includes("backtoschool-acer-professional") ||
+  p.includes("backtoschool-acer-gaming") ||
   /\.[a-z0-9]+$/i.test(p)
 
 let seoShell = null
